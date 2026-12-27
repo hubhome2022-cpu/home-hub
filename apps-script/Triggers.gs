@@ -91,6 +91,7 @@ function nightlyMaintenance() {
     }).map(function (n) { return { id: n.id, deleted: true }; });
     if (expired.length) upsertRows_('Notes', expired, 'system');
   });
+  stKeepSignedIn_();
 }
 
 /** Copies the whole spreadsheet into Drive › Home Hub backups and keeps the newest 30 copies. */

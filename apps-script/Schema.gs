@@ -15,7 +15,7 @@
  *   {range: 'Rooms'}  dropdown fed by another tab's `name` column
  */
 
-var API_VERSION = '1.3.0';
+var API_VERSION = '1.4.0';
 
 var STANDARD_COLUMNS = [
   ['id', 'id'],
@@ -124,6 +124,7 @@ var SETTINGS_DEFAULTS = [
   ['nightly_reload', '03:00'],
   ['slideshow_source', ''],
   ['points_per_minute', '0.2'],
+  ['points_goal_week', '60'],
   ['note_default_days', '3']
 ];
 

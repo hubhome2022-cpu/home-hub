@@ -65,6 +65,7 @@ Two columns, **`key`** and **`value`**, plus `updated_at`. This tab is readable 
 | `nightly_reload` | 03:00 | |
 | `slideshow_source` | | A Google Drive folder id or Google Photos album. |
 | `points_per_minute` | 0.2 | Default chore points: 1 point per 5 minutes, minimum 1. |
+| `points_goal_week` | 60 | Each person's weekly chore points goal. |
 | `note_default_days` | 3 | How long a fridge note stays up. |
 
 ---
@@ -146,7 +147,7 @@ This makes "Add an item" autocomplete and sort into aisles, like AnyList or Papr
 | `due_date` | date | 2026-11-01 | Blank means no date. |
 | `budget` / `spent` | number | 250 / 180 | Dollars. |
 | `cover_url` | url | | |
-| `photo_urls` | lines | | Before and after photos (Drive links). |
+| `photo_urls` | lines | | One per line: `hub:pho_…` for a photo in the hub's Drive, or an `https://` link. |
 | `notes` | text | | |
 | `completed_at` | timestamp | | Set when status becomes `done`. |
 | `sort_order` | number | | Order of cards within a column. |

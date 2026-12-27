@@ -150,7 +150,7 @@ function chorePoints_(points, estMin, perMinute) {
   return Math.max(1, Math.round(est * per));
 }
 
-/** Who is up next. `advance` moves a rotation one step (after a real completion, not a skip). */
+/** Who is up next. `advance` moves a rotation one step: true after a real completion (not a skip), -1 to undo one. */
 function choreNextAssignee_(mode, assignees, current, advance) {
   var list = trim_(assignees) ? trim_(assignees).split(/\s*,\s*/) : [];
   if (mode === 'anyone' || !list.length) return '';
@@ -158,7 +158,8 @@ function choreNextAssignee_(mode, assignees, current, advance) {
   var at = -1;
   for (var i = 0; i < list.length; i++) if (list[i] === current) at = i;
   if (at === -1) return list[0];
-  return advance ? list[(at + 1) % list.length] : list[at];
+  var step = advance === -1 ? -1 : advance ? 1 : 0;
+  return list[(at + step + list.length) % list.length];
 }
 
 /* ---------- Sheet-bound parts (need Google services) ---------- */
@@ -171,13 +172,21 @@ function localYmd_(iso) {
   return Utilities.formatDate(new Date(iso), tz_(), 'yyyy-MM-dd');
 }
 
-/** Marks a chore done (or skipped). Caller must hold the script lock. */
-function completeChore_(choreId, member, skipped, note, doneAt) {
+/**
+ * Marks a chore done (or skipped). Caller must hold the script lock.
+ * `logId` is the history entry's id, chosen by the app so it can undo it later;
+ * sending the same one twice (after a dropped connection) doesn't count it twice.
+ */
+function completeChore_(choreId, member, skipped, note, doneAt, logId) {
   var t = readTable_('Chores');
   var at = t.index[choreId];
   if (at === undefined) throw apiError_('not_found', 'No chore with id ' + choreId + '.');
   var chore = rowToObj_('Chores', t.headers, t.rows[at]);
   if (chore.deleted) throw apiError_('deleted', 'That chore was deleted.');
+  if (logId) {
+    var already = findRow_('ChoreLog', logId);
+    if (already) return { chore: chore, log: already };
+  }
 
   var when = doneAt && !isNaN(new Date(doneAt).getTime()) ? new Date(doneAt).toISOString() : nowIso_();
   var doneYmd = localYmd_(when);
@@ -185,10 +194,12 @@ function completeChore_(choreId, member, skipped, note, doneAt) {
   var settings = readSettings_();
   var points = skipped ? 0 : chorePoints_(chore.points, chore.est_min, settings.points_per_minute);
 
-  var log = upsertRows_('ChoreLog', [{
+  var entry = {
     chore_id: choreId, done_at: when, done_by: member, points: points,
     skipped: skipped, note: note, due_date: covered
-  }], member)[0];
+  };
+  if (logId) entry.id = logId;
+  var log = upsertRows_('ChoreLog', [entry], member)[0];
 
   var update = {
     id: choreId,
@@ -198,6 +209,29 @@ function completeChore_(choreId, member, skipped, note, doneAt) {
   if (!skipped) update.last_done_at = when;
   var saved = upsertRows_('Chores', [update], member)[0];
   return { chore: saved, log: log };
+}
+
+/**
+ * Takes back a completion or a skip: its history entry goes, and if it was the latest one the
+ * chore is due again when it was before. Caller must hold the script lock.
+ */
+function undoChore_(logId, member) {
+  var log = findRow_('ChoreLog', logId);
+  if (!log) throw apiError_('not_found', 'That entry isn\'t in the history.');
+  var chore = findRow_('Chores', log.chore_id);
+  if (log.deleted) return { chore: chore, log: log };
+  log = softDelete_('ChoreLog', logId, member);
+  if (!chore || chore.deleted) return { chore: chore, log: log };
+
+  var others = allRows_('ChoreLog').filter(function (l) { return !l.deleted && l.chore_id === chore.id; });
+  if (others.some(function (l) { return l.done_at > log.done_at; })) return { chore: chore, log: log };
+  var last = '';
+  others.forEach(function (l) { if (!l.skipped && l.done_at > last) last = l.done_at; });
+  chore = upsertRows_('Chores', [{
+    id: chore.id, next_due: log.due_date || chore.next_due, last_done_at: last,
+    next_assignee: choreNextAssignee_(chore.assign_mode, chore.assignees, chore.next_assignee, log.skipped ? false : -1)
+  }], member)[0];
+  return { chore: chore, log: log };
 }
 
 /**

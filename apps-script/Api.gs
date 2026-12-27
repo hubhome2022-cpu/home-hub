@@ -17,12 +17,18 @@ var ROUTES_ = {
   'upsert': apiUpsert_,
   'delete': apiDelete_,
   'completeChore': apiCompleteChore_,
+  'undoChore': apiUndoChore_,
   'pair.create': apiPairCreate_,
   // Wrapped because these files may load after this one.
   'recipes.importUrl': function (req) { return apiImportUrl_(req); },
   'calendar.list': function (req) { return apiCalendarList_(req); },
   'calendar.upsert': function (req) { return apiCalendarUpsert_(req); },
-  'calendar.delete': function (req) { return apiCalendarDelete_(req); }
+  'calendar.delete': function (req) { return apiCalendarDelete_(req); },
+  'photos.add': function (req) { return apiPhotoAdd_(req); },
+  'photos.get': function (req) { return apiPhotoGet_(req); },
+  'photos.delete': function (req) { return apiPhotoDelete_(req); },
+  'home.devices': function (req) { return apiHomeDevices_(req); },
+  'home.command': function (req) { return apiHomeCommand_(req); }
 };
 
 /** The only action that works without the key: trading a pairing code for it. */
@@ -33,7 +39,9 @@ var PUBLIC_ROUTES_ = {
 var PAIR_TTL_SEC_ = 600;
 var PAIR_MAX_FAILS_ = 10;
 
-function doGet() {
+function doGet(e) {
+  // The one page this address ever shows: the end of signing in to SmartThings.
+  if (e && e.parameter && e.parameter.state) return stFinishSignIn_(e.parameter);
   // No data here: just proof the deployment is alive.
   return json_({ ok: true, data: { app: 'home-hub', version: API_VERSION } });
 }
@@ -159,7 +167,8 @@ function applyChange_(ch, member, touchedChores) {
   var row = ch.deleted === true && ch.id ? { id: ch.id, deleted: true } : ch.row;
   var saved = upsertRows_(ch.table, [row], member)[0];
   if (ch.table === 'Chores') {
-    var ruleChanged = !!(row && ('rule' in row || 'rule_value' in row));
+    // A new chore can come with its first due date; otherwise a changed rule works out a new one.
+    var ruleChanged = !!(row && ('rule' in row || 'rule_value' in row) && !row.next_due);
     touchedChores.push({ id: saved.id, force: ruleChanged });
   }
   return saved;
@@ -191,8 +200,14 @@ function apiDelete_(req) {
 function apiCompleteChore_(req) {
   if (!req.chore_id) throw apiError_('bad_id', 'Send chore_id.');
   return withLock_(function () {
-    return completeChore_(String(req.chore_id), req.member, req.skipped === true, String(req.note || ''), req.done_at);
+    var logId = /^clg_[a-z0-9]{10}$/.test(String(req.log_id || '')) ? req.log_id : '';
+    return completeChore_(String(req.chore_id), req.member, req.skipped === true, String(req.note || ''), req.done_at, logId);
   });
+}
+
+function apiUndoChore_(req) {
+  if (!req.log_id) throw apiError_('bad_id', 'Send log_id.');
+  return withLock_(function () { return undoChore_(String(req.log_id), req.member); });
 }
 
 /* ---------- Pairing a new device ----------

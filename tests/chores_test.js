@@ -5,7 +5,7 @@
 
 var fso = new ActiveXObject('Scripting.FileSystemObject');
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
-var files = ['Schema.gs', 'Store.gs', 'Setup.gs', 'Api.gs', 'Chores.gs', 'Triggers.gs', 'Seed.gs', 'Recipes.gs', 'Calendar.gs'];
+var files = ['Schema.gs', 'Store.gs', 'Setup.gs', 'Api.gs', 'Chores.gs', 'Triggers.gs', 'Seed.gs', 'Recipes.gs', 'Calendar.gs', 'Photos.gs', 'SmartThings.gs'];
 for (var f = 0; f < files.length; f++) {
   var path = root + '\\apps-script\\' + files[f];
   var src = fso.OpenTextFile(path, 1, false, -2).ReadAll();
@@ -68,6 +68,7 @@ eq('rotate advances', choreNextAssignee_('rotate', both, 'mem_jeremy', true), 'm
 eq('rotate wraps around', choreNextAssignee_('rotate', both, 'mem_allison', true), 'mem_jeremy');
 eq('rotate holds on skip', choreNextAssignee_('rotate', both, 'mem_jeremy', false), 'mem_jeremy');
 eq('rotate starts at first', choreNextAssignee_('rotate', both, '', false), 'mem_jeremy');
+eq('rotate steps back on undo', choreNextAssignee_('rotate', both, 'mem_jeremy', -1), 'mem_allison');
 eq('fixed is first', choreNextAssignee_('fixed', 'mem_allison', '', true), 'mem_allison');
 eq('anyone is blank', choreNextAssignee_('anyone', both, '', true), '');
 

@@ -6,7 +6,7 @@ A family home hub for a Samsung Family Hub fridge screen and our phones: calenda
 |---|---|
 | `app/` | The app: a no-build web app (Preact + htm), published to GitHub Pages |
 | `apps-script/` | The backend: a Google Sheet plus Apps Script web API ([setup guide](apps-script/README.md)) |
-| `tests/` | Chore scheduling (`cscript //nologo //E:jscript tests\chores_test.js`), recipe reading (`node tests\food_test.mjs`), dinners (`node tests\dinner_test.mjs`), calendars and weather (`node tests\calendar_test.mjs`) and QR codes (`node tests\qr_test.mjs`) |
+| `tests/` | Chore scheduling (`cscript //nologo //E:jscript tests\chores_test.js`), recipe reading (`node tests\food_test.mjs`), dinners (`node tests\dinner_test.mjs`), calendars and weather (`node tests\calendar_test.mjs`) QR codes (`node tests\qr_test.mjs`), and the rules behind chores, projects, fitness and devices (`node tests\house_test.mjs`) |
 | `tools/` | A local test server and the icon generator |
 
 - [SHEET_SCHEMA.md](SHEET_SCHEMA.md): every tab and column in the Sheet
@@ -30,6 +30,25 @@ A family home hub for a Samsung Family Hub fridge screen and our phones: calenda
 - **Grocery:** grouped by aisle. The same item from two recipes becomes one line, and staples such as salt and oil are offered instead of added. Correct an item's aisle once and the hub remembers it.
 
 A planned dinner counts as cooked once its day has passed, which is what "Haven't made in a while" goes by.
+
+## Chores and projects
+
+- **Chores:** tap one to mark it done, tap again to take it back. The dots open its details: who did it, skip this time, edit, and the last few times.
+- **How often:** every day, certain weekdays, so many days after it was last done, monthly, once a year in a season, or just once. A chore belongs to one person, to anyone, or takes turns.
+- **Points:** a point for every 5 minutes, at least 1. A day counts toward a streak when you did at least one chore that day. The weekly goal and the switch for pausing a chore are under **All chores**.
+- **Projects:** a board or a list, with a checklist, budget, notes and photos. Photos are shrunk on the device and kept privately in the hub account's Drive, in **Home Hub photos**.
+
+## Fitness
+
+- **Log a workout:** tap a recent one, change what's different, save. Or start fresh with strength, cardio or anything else.
+- **Progress:** a chart for each exercise (estimated max, best set, pace, distance and so on). Touch it to read a day, or show it as a list.
+- **Goals:** optional, per person: workouts and minutes a week. A streak counts weeks that met the goal; an unfinished week never breaks it.
+
+## Devices
+
+- **Shortcuts** open another app, such as Google Home. The hub can't see or change what's in there.
+- **Live SmartThings tiles** are optional and off. Samsung charges about $5 a month for the connection. To turn it on, see [apps-script/README.md](apps-script/README.md#smartthings-optional). The sign-in stays in the Sheet's script and never reaches the app.
+- With it on: tap a light to switch it, hold it (or tap the dots) for brightness, and unlocking or opening a door always asks first.
 
 **Try it locally:** run `powershell -ExecutionPolicy Bypass -File tools\serve.ps1`, then open `http://localhost:8137/?demo`.
 

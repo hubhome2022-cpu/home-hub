@@ -8,6 +8,8 @@ import * as store from './store.js';
 import { startSync, afterSync } from './sync.js';
 import { initCalendar, refreshCalendar } from './calendar.js';
 import { initWeather, refreshWeather } from './weather.js';
+import { initPhotos } from './photos.js';
+import { initDevices } from './devices.js';
 import {
   LS, detectMode, applyMode, applyTheme, themeFor, keepAwake, scheduleNightlyReload, registerServiceWorker, idleMs, isBusy
 } from './device.js';
@@ -67,6 +69,9 @@ async function connect(way, value) {
 async function startApp(api, dbName, demoServer) {
   await store.initStore(dbName);
   initCalendar(api);
+  initPhotos(dbName, api);
+  // The script needs its own address for SmartThings sign-in, and only the app knows it.
+  initDevices((action, body) => api(action, Object.assign({ hub_url: apiUrl() }, body)));
   initWeather(demoServer ? demoWeather : null);
   afterSync(() => refreshCalendar(false));
   afterSync(() => { refreshWeather(false).catch((e) => console.warn(e)); }); // never holds up a sync

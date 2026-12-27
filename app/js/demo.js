@@ -6,8 +6,9 @@
 import { ApiError, NetworkError } from './api.js';
 import { TABLE_NAMES } from './schema.js';
 import { applyOp, repeatOut, startDay, lastDay } from './calendar.js';
+import { seedHouse, demoComplete, demoUndo, demoHome, demoCommand } from './demo-house.js';
 
-const STORAGE_KEY = 'hh.demo.server';
+const STORAGE_KEY = 'hh.demo.server.2'; // a new number starts the demo over with fresh sample data
 const LATENCY_MS = 450;
 
 function ymd(d) {
@@ -41,16 +42,9 @@ function seed() {
   TABLE_NAMES.forEach((n) => { t[n] = {}; });
   const put = (table, fields) => { t[table][fields.id] = Object.assign(std(fields.id), fields); };
 
-  put('Members', { id: 'mem_jeremy', name: 'Jeremy', initial: 'J', color: '#2B5C8A', chip_color: '#DCE7F3', sort_order: 1, active: true });
-  put('Members', { id: 'mem_allison', name: 'Allison', initial: 'A', color: '#A64D72', chip_color: '#F5DFE8', sort_order: 2, active: true });
-  [['Feed Scout breakfast', 'mem_allison'], ['Walk Scout', 'mem_jeremy'], ['Wipe kitchen counters', 'mem_allison'],
-    ['Take out recycling', 'mem_jeremy'], ['Clean bathroom sinks', 'mem_allison']].forEach((c, i) => {
-    put('Chores', { id: 'chr_demo' + i, title: c[0], room: i < 2 ? 'Scout' : 'Kitchen', rule: 'daily', rule_value: '',
-      assign_mode: 'fixed', assignees: c[1], next_assignee: c[1], est_min: 10, next_due: i === 3 ? tomorrow : today, active: true });
-  });
-  put('Chores', { id: 'chr_demo9', title: 'Replace furnace filter', room: 'Utility', rule: 'every_n_days', rule_value: '90',
-    assign_mode: 'fixed', assignees: 'mem_jeremy', next_assignee: 'mem_jeremy', est_min: 10,
-    next_due: ymd(new Date(Date.now() - 2 * 864e5)), active: true });
+  put('Members', { id: 'mem_jeremy', name: 'Jeremy', initial: 'J', color: '#2B5C8A', chip_color: '#DCE7F3', sort_order: 1, goal_workouts_week: 3, goal_minutes_week: 80, active: true });
+  put('Members', { id: 'mem_allison', name: 'Allison', initial: 'A', color: '#A64D72', chip_color: '#F5DFE8', sort_order: 2, goal_workouts_week: 3, goal_minutes_week: 120, active: true });
+  seedHouse(put);
   DEMO_RECIPES.forEach((r, i) => put('Recipes', Object.assign({ id: 'rcp_demo' + (i + 1), import_status: 'manual' }, r)));
   put('Recipes', { id: 'rcp_demo9', title: 'Grandma\'s Pot Pie', tags: 'Chicken', source_url: 'https://example.com/pot-pie', import_status: 'needs_review' });
   put('MealPlan', { id: 'mpl_demo1', date: today, meal: 'dinner', recipe_id: 'rcp_demo1' });
@@ -72,7 +66,7 @@ function seed() {
     color: 'yellow', pinned: false, expires_at: new Date(Date.now() + 3 * 864e5).toISOString() });
   return {
     tables: t,
-    settings: { timezone: 'America/Chicago', night_start: '21:00', night_end: '05:00', ambient_after_min: '5', nightly_reload: '03:00', units_distance: 'mi', week_starts_on: 'SUN', latitude: '41.88', longitude: '-87.63', weather_place: 'Sampletown' }
+    settings: { timezone: 'America/Chicago', night_start: '21:00', night_end: '05:00', ambient_after_min: '5', nightly_reload: '03:00', units_distance: 'mi', week_starts_on: 'SUN', points_goal_week: '60', latitude: '41.88', longitude: '-87.63', weather_place: 'Sampletown' }
   };
 }
 
@@ -104,6 +98,8 @@ export function demoWeather() {
 export class DemoServer {
   constructor() {
     this.offline = false;
+    this.photos = {};
+    this.home = demoHome(); // homeHubDemo.home.state = 'off' shows Devices without SmartThings
     try {
       this.data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     } catch (e) {
@@ -189,15 +185,28 @@ export class DemoServer {
       return action === 'calendar.delete' ? { deleted: true } : { uid: uid };
     }
     if (action === 'completeChore') {
-      const c = t.Chores[body.chore_id];
-      if (!c) throw new ApiError('not_found', 'No such chore');
-      const now = new Date().toISOString();
-      const log = { id: 'clg_demo' + Date.now(), created_at: now, updated_at: now, updated_by: member, deleted: false,
-        chore_id: c.id, done_at: now, done_by: member, points: 2, skipped: !!body.skipped, due_date: c.next_due };
-      t.ChoreLog[log.id] = log;
-      t.Chores[c.id] = Object.assign({}, c, { next_due: ymd(new Date(Date.now() + 864e5)), last_done_at: now, updated_at: now });
+      if (!t.Chores[body.chore_id]) throw new ApiError('not_found', 'No such chore');
+      const res = demoComplete(t, body, member);
       this.persist();
-      return { chore: t.Chores[c.id], log: log };
+      return res;
+    }
+    if (action === 'undoChore') {
+      if (!t.ChoreLog[body.log_id]) throw new ApiError('not_found', 'That entry isn\'t in the history.');
+      const res = demoUndo(t, t.ChoreLog[body.log_id]);
+      this.persist();
+      return res;
+    }
+    if (action === 'photos.add') { this.photos[body.id] = body.data; return { id: body.id }; }
+    if (action === 'photos.delete') { delete this.photos[body.id]; return { deleted: true }; }
+    if (action === 'photos.get') {
+      if (!this.photos[body.id]) throw new ApiError('not_found', 'That photo isn\'t in the hub\'s Drive.');
+      return { id: body.id, data: this.photos[body.id] };
+    }
+    if (action === 'home.devices') return JSON.parse(JSON.stringify(this.home.state === 'ok' ? this.home : { state: this.home.state, devices: [], scenes: [] }));
+    if (action === 'home.command') {
+      if (body.device_id === 'd5') throw new ApiError('busy', 'The TV didn\'t answer.'); // so the "didn't work" path can be tried
+      demoCommand(this.home, body);
+      return { sent: true };
     }
     throw new ApiError('unknown_action', 'Demo server does not know ' + action);
   }

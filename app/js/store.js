@@ -38,6 +38,12 @@ export async function initStore(name) {
 
 export function isPersistent() { return persistent; }
 
+/** Goes up by one with every change, so heavier sums can be worked out once per change. */
+export function dataVersion() { return version; }
+
+/** A fresh id, for when several new rows have to point at each other. */
+export function idFor(table) { return newId(table); }
+
 /** Called whenever this device changes something (the sync engine hooks in here). */
 export function setLocalChangeHandler(fn) { onLocalChange = fn; }
 
@@ -196,4 +202,5 @@ export async function applyServer(result, replace) {
 /** Forget everything on this device (used by "Remove this device"). */
 export async function wipe() {
   await deleteDb(dbName);
+  await deleteDb(dbName + '-photos');
 }

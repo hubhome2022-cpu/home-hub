@@ -3,6 +3,7 @@
 //   #/calendar/<view>/<date>      a view at a date
 import { html, useState, useEffect, useRef } from '../vendor.js';
 import * as store from '../store.js';
+import { choresOn } from '../chores.js';
 import { LS } from '../device.js';
 import { syncNow } from '../sync.js';
 import { ymdOf, dateOf, addDays, planFor, planTitle, extrasText } from '../meals.js';
@@ -172,10 +173,6 @@ function EventChip(props) {
     ${time ? html`<b class="num">${time}</b>` : null}<span class="clip">${e.title || 'Busy'}</span></button>`;
 }
 
-/** Chores due on a day. Overdue ones count as today's. */
-function choresOn(day, today) {
-  return store.rows('Chores').filter((c) => c.active !== false && c.next_due && (day === today ? c.next_due <= today : day > today && c.next_due === day));
-}
 
 function choreText(list) {
   return list.length < 3 ? list.map((c) => c.title).join(', ') : list.length + ' chores';

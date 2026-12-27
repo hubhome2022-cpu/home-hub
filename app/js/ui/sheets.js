@@ -57,16 +57,16 @@ export function QuickAddSheet(props) {
     { id: 'note', label: 'Fridge note', icon: 'note' },
     { id: 'recipe', label: 'Recipe', icon: 'meals', href: '#/meals/add' },
     { id: 'event', label: 'Calendar event', icon: 'calendar', run: () => app.openSheet({ type: 'event-form' }) },
-    { id: 'chore', label: 'Chore', icon: 'chores', later: 5 },
-    { id: 'workout', label: 'Workout', icon: 'fitness', later: 6 }
+    { id: 'chore', label: 'Chore', icon: 'chores', run: () => app.openSheet({ type: 'chore-form' }) },
+    { id: 'project', label: 'Project', icon: 'hammer', run: () => app.openSheet({ type: 'project-form' }) },
+    { id: 'workout', label: 'Workout', icon: 'fitness', href: '#/fitness/log' }
   ];
   return html`<${Sheet} title="Add" onClose=${props.onClose}>
     <div class="stack">
-      ${options.map((o) => html`<button class="choice" disabled=${!!o.later} onClick=${() => { if (o.run) o.run(); else if (o.href) { props.onClose(); location.hash = o.href; } else setKind(o.id); }}
-          style=${o.later ? 'opacity:0.5' : ''}>
+      ${options.map((o) => html`<button class="choice" key=${o.id} onClick=${() => { if (o.run) o.run(); else if (o.href) { props.onClose(); location.hash = o.href; } else setKind(o.id); }}>
         <${Icon} name=${o.icon} />
         <span class="spacer">${o.label}</span>
-        ${o.later ? html`<span class="small muted" style="font-weight:600">Phase ${o.later}</span>` : html`<${Icon} name="chevronRight" size="var(--icon-s)" />`}
+        <${Icon} name="chevronRight" size="var(--icon-s)" />
       </button>`)}
     </div>
   <//>`;

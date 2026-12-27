@@ -39,6 +39,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark; /* scrollbars and date pickers too */
   --ground: #171A19;
   --surface: #232826;
   --surface-2: #1D2120;

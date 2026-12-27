@@ -5,11 +5,13 @@ import * as store from '../store.js';
 import { planFor, planTitle, planRecipe, extrasText, addDays } from '../meals.js';
 import { eventsOn, isAhead, calendarState } from '../calendar.js';
 import { weather } from '../weather.js';
+import { board, weekPoints } from '../chores.js';
 import { useApp, useNow, ymd, timeParts, longDate, members } from './hooks.js';
 import { Icon } from './icons.js';
 import { Avatar } from './bits.js';
 import { Photo, recipeMeta } from './food-bits.js';
 import { EventRow } from './calendar.js';
+import { ChoreRow } from './chores.js';
 
 export function HomeScreen() {
   const app = useApp();
@@ -118,73 +120,38 @@ function TodayCard(props) {
 function ChoresToday(props) {
   const app = useApp();
   const today = props.today;
-  const pendingDone = new Set(store.pendingOutbox()
-    .filter((e) => e.kind === 'call' && e.action === 'completeChore')
-    .map((e) => e.payload.chore_id));
-  const doneToday = new Set(store.rows('ChoreLog')
-    .filter((l) => !l.skipped && l.done_at && ymd(new Date(l.done_at)) === today)
-    .map((l) => l.chore_id));
-
-  const items = store.rows('Chores')
-    .filter((c) => c.active !== false && ((c.next_due && c.next_due <= today) || doneToday.has(c.id) || pendingDone.has(c.id)))
-    .map((c) => ({
-      chore: c,
-      done: doneToday.has(c.id) || pendingDone.has(c.id),
-      late: c.next_due && c.next_due < today && !doneToday.has(c.id) && !pendingDone.has(c.id)
-    }))
-    .sort((a, b) => (a.done - b.done) || (b.late - a.late) || String(a.chore.title).localeCompare(b.chore.title));
-
+  const items = board(today).filter((i) => i.state === 'late' || i.state === 'today');
   const people = members();
-  const groups = people.map((m) => ({ member: m, items: items.filter((i) => i.chore.next_assignee === m.id) }));
-  const anyone = items.filter((i) => !people.some((m) => m.id === i.chore.next_assignee));
+  const groups = people.map((m) => ({ member: m, items: items.filter((i) => i.who === m.id) }));
+  const anyone = items.filter((i) => !people.some((m) => m.id === i.who));
   if (anyone.length) groups.push({ member: null, items: anyone });
-
-  const complete = (c) => {
-    store.queueCall('completeChore', { chore_id: c.id, done_at: new Date().toISOString() }, app.memberId);
-    app.toast('Nice. ' + c.title + ' is done.');
-  };
+  const pts = weekPoints(today);
 
   return html`<section class="card" aria-labelledby="chores-h">
-    <div class="card-head">
+    <div class="card-head" style="flex-wrap:wrap">
       <h2 class="h2" id="chores-h">Chores today</h2>
-      <a class="small" style="font-weight:700;text-decoration:none" href="#/chores">All chores</a>
+      <a class="row small" style="font-weight:700;text-decoration:none;gap:0.8rem" href="#/chores">${pts.total
+        ? html`<span style="color:var(--amber-mark);display:inline-flex"><${Icon} name="flame" size="var(--icon-s)" /></span><span class="num">This week: ${people.map((m) => m.name + ' ' + (pts.by[m.id] || 0)).join(' · ')} pts</span>`
+        : 'All chores'}</a>
     </div>
     ${items.length === 0
       ? html`<div class="row muted" style="padding:1.2rem 0"><${Icon} name="sparkle" /> Nothing due today.</div>`
       : html`<div class=${app.mode === 'hub' && groups.length > 1 ? 'grid-2' : 'stack'} style="gap:var(--gap)">
-          ${groups.filter((g) => g.items.length).map((g) => html`<div class="stack">
+          ${groups.filter((g) => g.items.length).map((g) => html`<div class="stack" key=${g.member ? g.member.id : 'anyone'}>
             <div class="row">
               ${g.member ? html`<${Avatar} member=${g.member} size="calc(var(--avatar) * 0.85)" />` : null}
               <span style="font-weight:700">${g.member ? g.member.name : 'Anyone'}</span>
               <span class="small muted">${countLeft(g.items)}</span>
             </div>
-            ${g.items.map((i) => html`<${ChoreRow} item=${i} onDone=${() => complete(i.chore)} />`)}
+            ${g.items.map((i) => html`<${ChoreRow} key=${i.key} item=${i} today=${today} brief=${true} />`)}
           </div>`)}
         </div>`}
   </section>`;
 }
 
 function countLeft(items) {
-  const n = items.filter((i) => !i.done).length;
+  const n = items.filter((i) => !i.log).length;
   return n === 0 ? 'All done' : n + ' left';
-}
-
-function ChoreRow(props) {
-  const i = props.item;
-  const c = i.chore;
-  const bg = i.done ? 'var(--green-soft)' : i.late ? 'var(--amber-soft)' : 'var(--ground)';
-  const ring = i.done ? 'var(--green-fill)' : i.late ? 'var(--amber-mark)' : 'var(--faint)';
-  const meta = i.done ? 'Done' : i.late ? 'Due ' + c.next_due.slice(5).replace('-', '/') + (c.est_min ? ' · ' + c.est_min + ' min' : '') : (c.est_min ? c.est_min + ' min' : c.room || '');
-  return html`<button onClick=${i.done ? null : props.onDone} aria-pressed=${i.done ? 'true' : 'false'}
-    style=${'display:flex;align-items:center;gap:1.8rem;min-height:var(--tap);padding:1rem 2rem;border-radius:var(--r-tile);border:0;text-align:left;color:var(--ink);background:' + bg}>
-    <span style=${'width:calc(var(--tap) * 0.57);height:calc(var(--tap) * 0.57);flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:0.3rem solid ' + ring + ';background:' + (i.done ? 'var(--green-fill)' : 'var(--surface)')}>
-      ${i.done ? html`<${Icon} name="check" size="calc(var(--tap) * 0.34)" stroke="3" />` : null}
-    </span>
-    <span class="stack" style="gap:0.3rem;min-width:0">
-      <span style=${'font-weight:600;line-height:1.2;' + (i.done ? 'text-decoration:line-through;color:var(--muted)' : '')}>${c.title}</span>
-      <span class="small" style=${'font-weight:600;color:' + (i.done ? 'var(--green)' : i.late ? 'var(--amber-ink)' : 'var(--muted)')}>${meta}</span>
-    </span>
-  </button>`;
 }
 
 function Dinner(props) {

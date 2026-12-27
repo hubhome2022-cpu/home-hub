@@ -132,14 +132,14 @@ async function pull(batch) {
 async function sendCall(entry) {
   try {
     const res = await call(entry.action, entry.payload, entry.member);
-    if (entry.action === 'completeChore' && res) {
-      await store.applyServer({ tables: { Chores: [res.chore], ChoreLog: [res.log] } }, false);
+    if ((entry.action === 'completeChore' || entry.action === 'undoChore') && res) {
+      await store.applyServer({ tables: { Chores: res.chore ? [res.chore] : [], ChoreLog: res.log ? [res.log] : [] } }, false);
     }
     if (/^calendar\./.test(entry.action)) await applyCalendarResult(entry, res);
   } catch (err) {
     // A refusal (e.g. the chore was deleted) won't succeed on retry: drop it and say so.
     if (!err.code || err.code === 'offline' || err.code === 'busy' || err.code === 'bad_key' || err.code === 'not_json') throw err;
-    addProblem(err.code, err.message);
+    addProblem(err.code, err.code === 'unknown_action' ? 'The Google Sheet\'s script needs updating first.' : err.message);
   }
   await store.ackOutbox([entry.seq]);
 }

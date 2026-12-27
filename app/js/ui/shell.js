@@ -15,7 +15,11 @@ import { SettingsScreen } from './settings.js';
 import { MealsScreen, isCookRoute } from './meals.js';
 import { CookMode } from './cook.js';
 import { TimerPill, TimerAlert } from './timers.js';
-import { ComingSoon } from './placeholder.js';
+import { ChoresScreen, ChoreSheet, ChoreForm } from './chores.js';
+import { ProjectForm, PhotoSheet } from './projects.js';
+import { FitnessScreen, GoalsSheet, isLogRoute } from './fitness.js';
+import { DevicesScreen, DeviceSheet, ShortcutForm } from './devices.js';
+import { NotFound } from './placeholder.js';
 import { MemberSheet, QuickAddSheet } from './sheets.js';
 import { Ambient, Night } from './ambient.js';
 
@@ -63,7 +67,8 @@ export function App(props) {
   // Cooking, running timers and half-typed recipes shouldn't be reloaded or covered.
   // A recipe left open for two hours no longer counts.
   useEffect(() => {
-    setBusyCheck(() => anyRunning() || (!!document.querySelector('.sheet form') && idleMs() < 2 * 3600000) || (/^#\/meals\/(cook|edit|add)/.test(location.hash) && idleMs() < 2 * 3600000));
+    setBusyCheck(() => anyRunning() || (!!document.querySelector('.sheet form') && idleMs() < 2 * 3600000) || (/^#\/meals\/(cook|edit|add)/.test(location.hash) && idleMs() < 2 * 3600000) ||
+      (isLogRoute(location.hash.slice(2)) && !!document.querySelector('.main form') && idleMs() < 20 * 60000));
   }, []);
 
   // Planned dinners count as cooked once their day has passed (after a sync, so the plan is current).
@@ -104,20 +109,28 @@ export function App(props) {
   else if (section === 'meals') screen = html`<${MealsScreen} route=${route} />`;
   else if (section === 'calendar') screen = html`<${CalendarScreen} route=${route} />`;
   else if (route === 'settings') screen = html`<${SettingsScreen} />`;
-  else screen = html`<${ComingSoon} route=${route} />`;
+  else if (section === 'chores') screen = html`<${ChoresScreen} route=${route} />`;
+  else if (section === 'fitness') screen = html`<${FitnessScreen} route=${route} />`;
+  else if (route === 'devices') screen = html`<${DevicesScreen} />`;
+  else screen = html`<${NotFound} />`;
+  // The hub shows a project's details under the board, so picking one shouldn't redraw the page from the top.
+  const screenKey = section === 'calendar' ? section : mode === 'hub' && route.indexOf('chores/projects') === 0 ? 'projects' : route;
+  const close = () => setSheet(null);
+  const Panel = sheet && { chore: ChoreSheet, 'chore-form': ChoreForm, 'project-form': ProjectForm, photo: PhotoSheet, 'fitness-goals': GoalsSheet, device: DeviceSheet, shortcut: ShortcutForm }[sheet.type];
 
   return html`<${AppCtx.Provider} value=${ctx}>
     ${isCookRoute(route) ? html`<${CookMode} key=${route} id=${route.split('/')[2]} />` : html`<div class="app">
       <${StatusBar} route=${route} />
-      <main class=${section === 'calendar' ? 'main main-fit' : 'main'} id="main" key=${section === 'calendar' ? section : route}>
+      <main class=${section === 'calendar' ? 'main main-fit' : 'main'} id="main" key=${screenKey}>
         <div class="screen-enter stack" style="gap:var(--gap)">${screen}</div>
       </main>
-      ${mode === 'hub' ? html`<${HubDock} route=${section} />` : html`<${PhoneTabs} route=${section} />`}
+      ${mode === 'hub' ? html`<${HubDock} route=${section} />` : html`<${PhoneTabs} route=${section} noAdd=${isLogRoute(route)} />`}
     </div>`}
     ${sheet === 'member' ? html`<${MemberSheet} onClose=${() => setSheet(null)} />` : null}
     ${sheet === 'add' ? html`<${QuickAddSheet} onClose=${() => setSheet(null)} />` : null}
     ${sheet && sheet.type === 'event' ? html`<${EventSheet} event=${sheet.event} onClose=${() => setSheet(null)} />` : null}
     ${sheet && sheet.type === 'event-form' ? html`<${EventForm} event=${sheet.event} date=${sheet.date} hour=${sheet.hour} onClose=${() => setSheet(null)} />` : null}
+    ${Panel ? html`<${Panel} ...${sheet} key=${sheet.type + (sheet.id || '')} onClose=${close} />` : null}
     <${TimerAlert} />
     ${toastMsg ? html`<div class="toast" role="status"><span>${toastMsg.text}</span>${toastMsg.action
       ? html`<button onClick=${() => { toastMsg.run(); setToastMsg(null); }}>${toastMsg.action}</button>` : null}</div>` : null}
@@ -187,7 +200,7 @@ function PhoneTabs(props) {
   const app = useApp();
   const tabs = NAV.filter((n) => n.id !== 'add' && !n.hubOnly);
   return html`
-    <button class="fab" aria-label="Quick add" onClick=${() => app.openSheet('add')}><${Icon} name="plus" size="2.8rem" stroke="2.6" /></button>
+    ${props.noAdd ? null : html`<button class="fab" aria-label="Quick add" onClick=${() => app.openSheet('add')}><${Icon} name="plus" size="2.8rem" stroke="2.6" /></button>`}
     <nav class="dock" aria-label="Main">
       ${tabs.map((n) => html`<a class="dock-item" href=${'#/' + n.id} aria-current=${props.route === n.id ? 'page' : null}>
         <span class="dock-icon"><${Icon} name=${n.icon} size="2rem" /></span>${n.phoneLabel || n.label}

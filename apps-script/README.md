@@ -11,6 +11,8 @@ This folder is the hub's data layer: one Google Sheet plus a script attached to 
 | `Chores.gs` | Due dates, rotations, points, marking chores done |
 | `Recipes.gs` | "Add by link": reads the recipe data on a web page |
 | `Calendar.gs` | Reads and changes events in Google Calendar |
+| `Photos.gs` | Keeps project photos in this account's Drive |
+| `SmartThings.gs` | Optional live devices. Does nothing until you connect it |
 | `Triggers.gs` | Nightly backup and chore recompute, tracking hand edits |
 | `Seed.gs` | Starter data (rooms, aisles, exercises, about 40 chores) and removable sample data |
 | `appsscript.json` | Time zone, permissions, web app settings |
@@ -108,6 +110,18 @@ After an update that adds columns, run **Home Hub › Set up or repair sheet** a
 
 ---
 
+## SmartThings (optional)
+Samsung charges for this connection: its Developer plan, about $5 a month. The Devices screen works without it, as a page of shortcuts.
+
+1. Open **Devices** in the app once, so the script learns its own web address.
+2. In the Sheet, run **Home Hub › Connect SmartThings (optional)**. It shows the name, redirect address and scopes to enter at Samsung.
+3. At **developer.smartthings.com/console**, choose **Service Integrations**, sign up for the Developer plan and register an app with those details.
+4. Back in the Sheet, paste the Client ID and Client Secret when asked, then click **Sign in to SmartThings** and choose what the hub may use.
+
+The Client ID, secret and sign-in live in this script's properties. They aren't in the Sheet, the app or this repository. The nightly job renews the sign-in, which otherwise runs out after 30 days. **Disconnect SmartThings** forgets it all; cancel the plan itself at Samsung.
+
+---
+
 ## API reference (for the app)
 
 `POST` the web app URL with `Content-Type: text/plain` and a JSON body. Every request includes `key` and `action`, plus `member` (the active person's id, e.g. `mem_jeremy`) for anything that writes.
@@ -121,11 +135,16 @@ Every response is `{ "ok": true, "data": … }` or `{ "ok": false, "error": { "c
 | `sync` | `since` (the last `cursor`), `changes` (up to 500, applied in order) | `{ cursor, tables, settings, applied, rejected: [{ index, code, message }] }`. Only rows changed since `since`. |
 | `upsert` | `table`, `row` (partial is fine; omit `id` to create) — or `table: "Settings"`, `setting`, `value` | the saved row |
 | `delete` | `table`, `id` | the row, now `deleted: true` |
-| `completeChore` | `chore_id`, optional `skipped`, `note`, `done_at` | `{ chore, log }`. The chore comes back with its new `next_due` and `next_assignee`. |
+| `completeChore` | `chore_id`, optional `skipped`, `note`, `done_at`, `log_id` | `{ chore, log }`. The chore comes back with its new `next_due` and `next_assignee`. Sending the same `log_id` again doesn't count it twice. |
+| `undoChore` | `log_id` | `{ chore, log }`. If it was the latest entry, the chore is due again when it was before. |
 | `recipes.importUrl` | `url` | `{ recipe }`: title, ingredients, steps, times, servings, photo. Nothing is saved. Errors: `bad_url`, `blocked`, `no_recipe`, `needs_permission`. |
 | `calendar.list` | `from`, `to` (dates; `to` isn't included; up to 400 days) | `{ from, to, sources: [{ key, kind, member, name, state }], events: [{ uid, source, title, all_day, start, end, location, notes, repeats, guests }] }`. `state` is `ok`, `not_shared` or `error`. All-day events use plain dates, and `end` is the day after the last one. |
 | `calendar.upsert` | `event`; `hub_id` for a new one; to change one, also `was`, `changed` and `scope` (`one` or `all`) | `{ uid }`. Sending the same `hub_id` again never adds a second event. Errors: `needs_permission`, `not_shared`, `read_only`, `cant_move`, `not_found`, `bad_value`. |
 | `calendar.delete` | `was`, `scope` | `{ deleted: true }`, also when it was already gone. |
+| `photos.add` | `id` (`pho_` and 10 characters), `data` (a JPEG in base64) | `{ id }` |
+| `photos.get`, `photos.delete` | `id` | `{ id, data }`, `{ deleted: true }`. Deleting moves it to Drive's trash. |
+| `home.devices` | optional `fresh`, `hub_url` | `{ state, devices, scenes }`. `state` is `off`, `signed_out` or `ok`. |
+| `home.command` | `device_id`, `command`, `value`, or `scene_id` | `{ sent: true }` |
 | `pair.create` | | `{ code, expiresInSec }`. A 6-digit code that works once, for 10 minutes. |
 | `pair.redeem` | `code` (**no key needed**) | `{ key }`. After 10 wrong codes in 10 minutes, every code is refused until the window passes. |
 

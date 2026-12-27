@@ -1,7 +1,7 @@
 // Service worker: keeps the app itself available offline and loading instantly.
 // Hub data never goes through here (it's POSTed to Apps Script and kept in IndexedDB).
 // Bump VERSION whenever app files change so devices pick up the update.
-const VERSION = 'hh-0.5.0';
+const VERSION = 'hh-0.8.0';
 
 const SHELL = [
   './',
@@ -12,14 +12,17 @@ const SHELL = [
   'css/app.css',
   'css/meals.css',
   'css/calendar.css',
+  'css/house.css',
   'icons/icon.svg',
   'icons/icon-192.png',
   'js/main.js', 'js/vendor.js', 'js/api.js', 'js/db.js', 'js/schema.js', 'js/store.js', 'js/sync.js',
   'js/device.js', 'js/demo.js', 'js/food.js', 'js/meals.js', 'js/kitchen.js', 'js/calendar.js', 'js/weather.js',
+  'js/chores.js', 'js/projects.js', 'js/photos.js', 'js/fitness.js', 'js/devices.js', 'js/demo-house.js',
   'js/ui/shell.js', 'js/ui/hooks.js', 'js/ui/icons.js', 'js/ui/bits.js', 'js/ui/home.js', 'js/ui/settings.js',
   'js/ui/setup.js', 'js/ui/sheets.js', 'js/ui/ambient.js', 'js/ui/placeholder.js',
   'js/ui/meals.js', 'js/ui/browse.js', 'js/ui/recipe.js', 'js/ui/recipe-edit.js', 'js/ui/cook.js', 'js/ui/planner.js',
   'js/ui/grocery.js', 'js/ui/food-bits.js', 'js/ui/timers.js', 'js/ui/qr.js', 'js/ui/calendar.js', 'js/ui/events.js',
+  'js/ui/chores.js', 'js/ui/projects.js', 'js/ui/fitness.js', 'js/ui/charts.js', 'js/ui/devices.js',
   'https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js'
 ];
 

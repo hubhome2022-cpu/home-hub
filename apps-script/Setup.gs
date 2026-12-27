@@ -17,6 +17,9 @@ function onOpen() {
     .addItem('Recompute chore due dates', 'recomputeAllChores')
     .addItem('Back up now', 'nightlyBackup')
     .addSeparator()
+    .addItem('Connect SmartThings (optional)', 'connectSmartThings')
+    .addItem('Disconnect SmartThings', 'disconnectSmartThings')
+    .addSeparator()
     .addItem('Show household key', 'showHouseholdKey')
     .addItem('Make a new household key', 'rotateHouseholdKey')
     .addToUi();

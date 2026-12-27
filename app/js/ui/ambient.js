@@ -1,7 +1,7 @@
 // What the fridge shows when nobody's touched it for a while.
 // The content drifts slowly so nothing burns into the screen; any touch wakes it.
 import { html } from '../vendor.js';
-import * as store from '../store.js';
+import { board } from '../chores.js';
 import { planFor, planTitle, extrasText, addDays } from '../meals.js';
 import { eventsOn, isAhead, timeOn } from '../calendar.js';
 import { weather } from '../weather.js';
@@ -20,7 +20,7 @@ export function Ambient(props) {
   const soon = left.filter((e) => !e.all_day)[0] || left[0];
   const next = soon || eventsOn(addDays(today, 1))[0];
   const nextDay = soon ? today : addDays(today, 1);
-  const choresLeft = store.rows('Chores').filter((c) => c.active !== false && c.next_due && c.next_due <= today).length;
+  const choresLeft = board(today).filter((i) => !i.log && (i.state === 'today' || i.state === 'late')).length;
   return html`<button class="ambient" onClick=${props.onWake} aria-label="Wake the screen">
     <div class="ambient-inner">
       <div class="stack" style="gap:1rem">
