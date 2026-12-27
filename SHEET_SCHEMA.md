@@ -53,7 +53,7 @@ Two columns, **`key`** and **`value`**, plus `updated_at`. This tab is readable 
 |---|---|---|
 | `household_name` | *(your choice)* | Shown on the setup screen. |
 | `timezone` | America/Chicago | |
-| `latitude` / `longitude` | *(set at setup)* | Your town. Used for weather and sunset. |
+| `latitude` / `longitude` / `weather_place` | *(picked in the app)* | Your town, chosen in the app under Settings › Weather. Used for weather and sunset. |
 | `units_weight` | lb | |
 | `units_distance` | mi | |
 | `week_starts_on` | SUN | Chore points and fitness weeks reset on this day. |
@@ -100,9 +100,9 @@ Two columns, **`key`** and **`value`**, plus `updated_at`. This tab is readable 
 | `label` | text | Leftovers | Used when there's no recipe: "Eat out", "Leftovers", "Pizza night". |
 | `servings` | number | 4 | Overrides the recipe's servings for grocery quantities. |
 | `cook` | member id | `mem_allison` | Optional. |
-| `notes` | text | | |
+| `notes` | text | side | Blank for the main dish. `side` or `dessert` for anything served with it. |
 
-At most one row per date and meal (the app enforces this).
+One row per dish: at most one main per date and meal (the app enforces this), plus any number of sides and desserts.
 
 ### `Grocery`
 | Column | Type | Example | Notes |

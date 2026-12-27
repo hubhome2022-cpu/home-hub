@@ -81,6 +81,16 @@ export function hasData() {
 
 export function getMeta(k) { return meta.get(k); }
 
+/** Like setMeta, but also redraws the screens (for the calendar and weather copies). */
+export async function setShared(k, v) {
+  meta.set(k, v);
+  bump();
+  await db.putMany('meta', [{ k: k, v: v }]);
+}
+
+/** Redraw the screens after something outside the tables changed. */
+export function touch() { bump(); }
+
 export async function setMeta(k, v) {
   meta.set(k, v);
   await db.putMany('meta', [{ k: k, v: v }]);

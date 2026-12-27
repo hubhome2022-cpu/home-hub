@@ -9,6 +9,7 @@
 //   - offline or erroring: keeps the changes queued and retries with growing gaps
 
 import * as store from './store.js';
+import { applyCalendarResult } from './calendar.js';
 
 const INTERVAL_MS = 45000;
 const DEBOUNCE_MS = 1500;
@@ -21,6 +22,7 @@ let running = null;
 let again = false;
 let failures = 0;
 const listeners = new Set();
+const after = [];
 
 const status = {
   state: 'idle',      // idle | syncing | offline | error | needs_key
@@ -46,6 +48,9 @@ function emit(patch) {
   getStatus();
   listeners.forEach((fn) => { try { fn(status); } catch (e) { console.error(e); } });
 }
+
+/** Runs fn after each good sync, before the next one starts (calendar and weather refresh here). */
+export function afterSync(fn) { after.push(fn); }
 
 export function startSync(apiCall) {
   call = apiCall;
@@ -104,6 +109,9 @@ async function run() {
     failures = 0;
     emit({ state: 'idle', message: '' });
     schedule(INTERVAL_MS);
+    for (const fn of after) {
+      try { await fn(); } catch (e) { console.warn(e); }
+    }
   } catch (err) {
     handleError(err);
   }
@@ -127,6 +135,7 @@ async function sendCall(entry) {
     if (entry.action === 'completeChore' && res) {
       await store.applyServer({ tables: { Chores: [res.chore], ChoreLog: [res.log] } }, false);
     }
+    if (/^calendar\./.test(entry.action)) await applyCalendarResult(entry, res);
   } catch (err) {
     // A refusal (e.g. the chore was deleted) won't succeed on retry: drop it and say so.
     if (!err.code || err.code === 'offline' || err.code === 'busy' || err.code === 'bad_key' || err.code === 'not_json') throw err;

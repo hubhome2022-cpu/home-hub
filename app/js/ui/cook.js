@@ -5,7 +5,7 @@ import * as store from '../store.js';
 import * as kitchen from '../kitchen.js';
 import { keepAwake } from '../device.js';
 import { displayIngredient, findTimers, stepIngredients, shoppingName, parseIngredient, groceryKey, lines, clockText } from '../food.js';
-import { markCooked } from '../meals.js';
+import { markCooked, dishesFor, planRecipe } from '../meals.js';
 import { useApp, ymd } from './hooks.js';
 import { Icon } from './icons.js';
 import { useCooking } from './recipe.js';
@@ -66,6 +66,9 @@ export function CookMode(props) {
   const mine = timers.filter((t) => t.recipeId === r.id && t.step === at);
   const waiting = found.filter((f) => !mine.some((t) => t.seconds === f.seconds));
   const elsewhere = timers.filter((t) => mine.indexOf(t) === -1);
+  // The rest of tonight's dinner, to hop between while everything cooks.
+  const tonight = dishesFor(ymd(new Date())).map(planRecipe).filter((x) => x && lines(x.steps).length);
+  const others = tonight.some((x) => x.id === r.id) ? tonight.filter((x) => x.id !== r.id) : [];
   const start = (seconds, name) => {
     kitchen.startTimer({ recipeId: r.id, title: r.title, step: at, name: name, seconds: seconds });
     setAdding(false);
@@ -100,6 +103,8 @@ export function CookMode(props) {
       ${adding
         ? html`<div class="chips">${PRESETS.map((m) => html`<button class="chip cook-preset" onClick=${() => start(m * 60, m + ' min timer')}>${m} min</button>`)}</div>`
         : html`<button class="btn cook-btn cook-add" onClick=${() => setAdding(true)}><${Icon} name="timer" />${found.length ? 'Another timer' : 'Set a timer'}</button>`}
+      ${others.length ? html`<div class="stack"><span class="cook-label">Also for tonight</span><div class="chips">
+        ${others.map((x) => html`<a class="chip cook-preset" style="text-decoration:none" key=${x.id} href=${'#/meals/cook/' + x.id}><${Icon} name="meals" size="var(--icon-s)" />${x.title}</a>`)}</div></div>` : null}
       ${elsewhere.length ? html`<div class="stack"><span class="cook-label">Also running</span><div class="chips">
         ${elsewhere.map((t) => html`<button class="chip cook-preset num" key=${t.id} onClick=${() => { if (t.recipeId === r.id) go(t.step); else location.hash = '#/meals/cook/' + t.recipeId; }}>
           <${Icon} name="timer" size="var(--icon-s)" />${t.name || 'Timer'} ${clockText(kitchen.secondsLeft(t))}</button>`)}</div></div>` : null}

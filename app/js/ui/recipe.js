@@ -7,7 +7,7 @@ import { totalMinutes, minutesText, sourceName, isIncomplete, markCooked, addRec
 import { useApp, ymd, shortDate } from './hooks.js';
 import { Icon } from './icons.js';
 import { Sheet } from './sheets.js';
-import { Photo, Stars } from './food-bits.js';
+import { Photo, Stars, CourseSheet } from './food-bits.js';
 import { QrCode } from './qr.js';
 import { useTimers } from './timers.js';
 
@@ -170,15 +170,21 @@ function PlanSheet(props) {
   const today = ymd(new Date());
   const days = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => addDays(today, n));
   const servings = props.mult !== 1 && Number(r.servings) ? Number(r.servings) * props.mult : '';
+  const [joining, setJoining] = useState('');
+  if (joining) {
+    return html`<${CourseSheet} recipe=${r} date=${joining} servings=${servings} when=${joining === today ? 'Tonight' : shortDate(dateOf(joining))}
+      onDone=${(text, undo) => { app.toast(text, undo ? 'Undo' : undefined, undo); props.onClose(); }} onClose=${props.onClose} />`;
+  }
   return html`<${Sheet} title="Which night?" onClose=${props.onClose}>
     <div class="stack">${days.map((d, i) => {
       const there = planTitle(planFor(d));
       return html`<button class="choice" key=${d} onClick=${() => {
+        if (there) { setJoining(d); return; }
         setPlan(d, { recipe_id: r.id, servings: servings }, app.memberId);
         app.toast('Planned for ' + (i === 0 ? 'tonight' : shortDate(dateOf(d))));
         props.onClose();
       }}><span class="spacer">${i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : shortDate(dateOf(d))}</span>
-        <span class="small muted clip" style="font-weight:500">${there ? 'Replaces ' + there : 'Open'}</span></button>`;
+        <span class="small muted clip" style="font-weight:500">${there ? 'With ' + there : 'Open'}</span></button>`;
     })}</div>
   <//>`;
 }

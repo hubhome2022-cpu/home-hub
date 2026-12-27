@@ -48,6 +48,7 @@ export function MemberSheet(props) {
 }
 
 export function QuickAddSheet(props) {
+  const app = useApp();
   const [kind, setKind] = useState(null);
   if (kind === 'grocery') return html`<${GroceryForm} onClose=${props.onClose} />`;
   if (kind === 'note') return html`<${NoteForm} onClose=${props.onClose} />`;
@@ -55,13 +56,13 @@ export function QuickAddSheet(props) {
     { id: 'grocery', label: 'Grocery item', icon: 'cart' },
     { id: 'note', label: 'Fridge note', icon: 'note' },
     { id: 'recipe', label: 'Recipe', icon: 'meals', href: '#/meals/add' },
-    { id: 'event', label: 'Calendar event', icon: 'calendar', later: 3 },
+    { id: 'event', label: 'Calendar event', icon: 'calendar', run: () => app.openSheet({ type: 'event-form' }) },
     { id: 'chore', label: 'Chore', icon: 'chores', later: 5 },
     { id: 'workout', label: 'Workout', icon: 'fitness', later: 6 }
   ];
   return html`<${Sheet} title="Add" onClose=${props.onClose}>
     <div class="stack">
-      ${options.map((o) => html`<button class="choice" disabled=${!!o.later} onClick=${() => { if (o.href) { props.onClose(); location.hash = o.href; } else setKind(o.id); }}
+      ${options.map((o) => html`<button class="choice" disabled=${!!o.later} onClick=${() => { if (o.run) o.run(); else if (o.href) { props.onClose(); location.hash = o.href; } else setKind(o.id); }}
           style=${o.later ? 'opacity:0.5' : ''}>
         <${Icon} name=${o.icon} />
         <span class="spacer">${o.label}</span>

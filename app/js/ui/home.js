@@ -1,11 +1,15 @@
-// Home: what's happening today. Phase 3 adds weather and the calendar;
-// chores, dinner, groceries and the fridge note are live already.
+// Home: what's happening today. Clock and weather, the next events, dinner, chores,
+// groceries and the fridge note.
 import { html } from '../vendor.js';
 import * as store from '../store.js';
-import { planFor, planTitle } from '../meals.js';
+import { planFor, planTitle, planRecipe, extrasText, addDays } from '../meals.js';
+import { eventsOn, isAhead, calendarState } from '../calendar.js';
+import { weather } from '../weather.js';
 import { useApp, useNow, ymd, timeParts, longDate, members } from './hooks.js';
 import { Icon } from './icons.js';
 import { Avatar } from './bits.js';
+import { Photo, recipeMeta } from './food-bits.js';
+import { EventRow } from './calendar.js';
 
 export function HomeScreen() {
   const app = useApp();
@@ -13,29 +17,103 @@ export function HomeScreen() {
   const today = ymd(now);
   const t = timeParts(now);
   const hub = app.mode === 'hub';
+  const w = weather(now);
 
-  return html`
-    ${hub
-      ? html`<div class="stack" style="gap:0.8rem">
-          <div class="row" style="align-items:baseline;gap:1.4rem">
-            <span class="num" style="font-family:var(--display);font-size:var(--fs-hero);font-weight:700;letter-spacing:-0.035em;line-height:0.9">${t.time}</span>
-            <span style="font-family:var(--display);font-size:5.2rem;font-weight:600;color:var(--muted)">${t.ampm}</span>
-          </div>
-          <span style="font-size:4rem;font-weight:600">${longDate(now)}</span>
-        </div>`
-      : html`<div class="stack" style="gap:0.2rem">
-          <span class="small muted" style="font-weight:600">${longDate(now)}</span>
-          <h1 class="h1">${app.member ? 'Hi, ' + app.member.name : 'Today'}</h1>
-        </div>`}
-    <${ChoresToday} today=${today} />
-    <div class=${hub ? 'grid-2' : 'stack'} style=${hub ? '' : 'gap:var(--gap)'}>
-      <${Dinner} today=${today} />
-      <div class="stack" style="gap:var(--gap)">
-        <${GroceryTile} />
-        <${NoteTile} now=${now} />
+  if (!hub) {
+    return html`
+      <div class="stack" style="gap:0.2rem">
+        <span class="row small muted" style="font-weight:600">${longDate(now)}${w && w.now ? html`<span class="row" style="gap:0.4rem">· <${Icon} name=${w.now.icon} size="1.6rem" />${w.now.temp}° ${w.now.sky}</span>` : null}</span>
+        <h1 class="h1">${app.member ? 'Hi, ' + app.member.name : 'Today'}</h1>
       </div>
+      <${TodayCard} now=${now} />
+      <${Dinner} today=${today} />
+      <${ChoresToday} today=${today} />
+      ${w ? html`<${Forecast} w=${w} />` : null}
+      <${GroceryTile} />
+      <${NoteTile} now=${now} />
+      <div class="fab-space"></div>`;
+  }
+  return html`
+    <div class="home-top">
+      <div class="stack" style="gap:0.8rem">
+        <div class="row" style="align-items:baseline;gap:1.4rem">
+          <span class="num" style="font-family:var(--display);font-size:var(--fs-hero);font-weight:700;letter-spacing:-0.035em;line-height:0.9">${t.time}</span>
+          <span style="font-family:var(--display);font-size:5.2rem;font-weight:600;color:var(--muted)">${t.ampm}</span>
+        </div>
+        <span style="font-size:4rem;font-weight:600">${longDate(now)}</span>
+      </div>
+      <${WeatherNow} w=${w} />
+    </div>
+    ${w ? html`<${Forecast} w=${w} />` : null}
+    <div class="grid-2">
+      <${TodayCard} now=${now} />
+      <${Dinner} today=${today} />
+    </div>
+    <${ChoresToday} today=${today} />
+    <div class="grid-2">
+      <${GroceryTile} />
+      <${NoteTile} now=${now} />
     </div>`;
 }
+
+/* ---------- Weather ---------- */
+
+function WeatherNow(props) {
+  const w = props.w;
+  if (!w) {
+    return store.setting('latitude', '') !== '' ? null
+      : html`<a class="btn btn-small" href="#/settings"><${Icon} name="sun" size="var(--icon-s)" />Set up weather</a>`;
+  }
+  const d = w.today;
+  return html`<div class="wx-now">
+    ${w.now ? html`<span class="wx-temp num"><${Icon} name=${w.now.icon} size="7.2rem" />${w.now.temp}°</span><span style="font-weight:600">${w.now.sky}</span>` : null}
+    ${d ? html`<span class="muted num" style="font-weight:600">High ${d.hi}° · Low ${d.lo}°</span>` : null}
+  </div>`;
+}
+
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function Forecast(props) {
+  const days = props.w.next.slice(0, 5);
+  if (!days.length) return null;
+  return html`<section class="wx-strip" aria-label="Next 5 days">
+    ${days.map((d) => html`<div class="wx-day" key=${d.date} role="img" aria-label=${DOW[dayOf(d.date)] + ': ' + d.sky + ', high ' + d.hi + ', low ' + d.lo}>
+      <span class="small" style="font-weight:700">${DOW[dayOf(d.date)]}</span><${Icon} name=${d.icon} />
+      <span class="num"><b>${d.hi}°</b> <span class="muted">${d.lo}°</span></span></div>`)}
+  </section>`;
+}
+const dayOf = (s) => new Date(s + 'T12:00:00').getDay();
+
+/* ---------- Today's events ---------- */
+
+function TodayCard(props) {
+  const app = useApp();
+  const today = ymd(props.now);
+  const tomorrow = addDays(today, 1);
+  const state = calendarState();
+  const open = (e) => app.openSheet({ type: 'event', event: e });
+  const list = eventsOn(today).filter((e) => isAhead(e, props.now));
+  const shown = list.slice(0, 4);
+  // A quiet rest of the day leaves room for what's coming tomorrow.
+  const next = shown.length < 3 ? eventsOn(tomorrow).slice(0, 4 - Math.max(1, shown.length)) : [];
+  let empty = '';
+  if (!state.ready) {
+    empty = state.empty || state.problem === 'needs_update' || state.problem === 'needs_permission' ? 'Your Google calendars aren\'t connected yet.'
+      : state.problem ? 'Couldn\'t reach your calendars yet.' : 'Getting your calendars…';
+  } else if (!list.length) empty = next.length ? 'Nothing more today.' : 'Nothing on the calendar today or tomorrow.';
+  const rows = (events, day) => html`<div>${events.map((e) => html`<${EventRow} key=${e.key} event=${e} day=${day} onOpen=${open} />`)}</div>`;
+  return html`<section class="card" aria-labelledby="today-h">
+    <div class="card-head">
+      <h2 class="h2" id="today-h">Today</h2>
+      <a class="small" style="font-weight:700;text-decoration:none" href="#/calendar">Calendar</a>
+    </div>
+    ${empty ? html`<p class="muted" style="padding:0.8rem 0">${empty}</p>` : rows(shown, today)}
+    ${list.length > shown.length ? html`<a class="small" style="font-weight:700;text-decoration:none" href=${'#/calendar/day/' + today}>${list.length - shown.length} more today</a>` : null}
+    ${next.length ? html`<h3 class="eyebrow" style="padding-top:0.6rem">Tomorrow</h3>${rows(next, tomorrow)}` : null}
+  </section>`;
+}
+
+/* ---------- Chores ---------- */
 
 function ChoresToday(props) {
   const app = useApp();
@@ -111,16 +189,29 @@ function ChoreRow(props) {
 
 function Dinner(props) {
   const plan = planFor(props.today);
-  const recipe = plan && plan.recipe_id ? store.row('Recipes', plan.recipe_id) : null;
+  const r = planRecipe(plan);
   const title = planTitle(plan);
-  const href = recipe ? '#/meals/recipe/' + recipe.id : '#/meals';
-  return html`<a class="card" href=${href} style="text-decoration:none;color:inherit;justify-content:space-between">
-    <span class="eyebrow" style="color:var(--green)">Tonight's dinner</span>
-    ${title
-      ? html`<span class="h3">${title}</span>`
-      : html`<span class="h3 muted">Nothing planned yet</span><span class="small muted">Pick something for tonight.</span>`}
-    <span class="row small" style="font-weight:700;color:var(--green)">${recipe ? 'Open recipe' : 'Plan dinners'} <${Icon} name="chevronRight" size="var(--icon-s)" /></span>
-  </a>`;
+  const extra = extrasText(props.today);
+  if (!title) {
+    return html`<a class="card" href="#/meals" style="text-decoration:none;color:inherit">
+      <span class="eyebrow" style="color:var(--green)">Tonight's dinner</span>
+      <span class="h3">Nothing planned yet</span>
+      <span class="row small" style="font-weight:700;color:var(--green)">Pick something <${Icon} name="chevronRight" size="var(--icon-s)" /></span>
+    </a>`;
+  }
+  return html`<section class="card dinner-card">
+    ${r ? html`<a href=${'#/meals/recipe/' + r.id} aria-label=${'Open ' + title}><${Photo} recipe=${r} class="photo-dinner" eager=${true} /></a>` : null}
+    <div class="stack" style="gap:0.6rem">
+      <span class="eyebrow" style="color:var(--green)">Tonight's dinner</span>
+      <span class="h3">${title}</span>
+      ${extra ? html`<span class="day-with">with ${extra}</span>` : null}
+      ${r && recipeMeta(r) ? html`<span class="small muted">${recipeMeta(r)}</span>` : null}
+    </div>
+    <div class="row dinner-go">
+      ${r ? html`<a class="btn spacer" href=${'#/meals/recipe/' + r.id}>Recipe</a>` : html`<a class="btn spacer" href="#/meals">Dinner plan</a>`}
+      ${r && String(r.steps || '').trim() ? html`<a class="btn btn-accent spacer" href=${'#/meals/cook/' + r.id}>Cook</a>` : null}
+    </div>
+  </section>`;
 }
 
 function GroceryTile() {

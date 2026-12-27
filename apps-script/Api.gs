@@ -18,8 +18,11 @@ var ROUTES_ = {
   'delete': apiDelete_,
   'completeChore': apiCompleteChore_,
   'pair.create': apiPairCreate_,
-  // Wrapped because Recipes.gs may load after this file.
-  'recipes.importUrl': function (req) { return apiImportUrl_(req); }
+  // Wrapped because these files may load after this one.
+  'recipes.importUrl': function (req) { return apiImportUrl_(req); },
+  'calendar.list': function (req) { return apiCalendarList_(req); },
+  'calendar.upsert': function (req) { return apiCalendarUpsert_(req); },
+  'calendar.delete': function (req) { return apiCalendarDelete_(req); }
 };
 
 /** The only action that works without the key: trading a pairing code for it. */

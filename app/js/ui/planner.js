@@ -1,11 +1,11 @@
 // The dinner planner: seven days at a time. Tap a recipe then a day, or drag it there.
 import { html, useState, useRef, useEffect } from '../vendor.js';
 import * as store from '../store.js';
-import { planFor, planTitle, setPlan, clearPlan, movePlan, addDays, dateOf, overdueRecipes, addRecipe, onList, totalMinutes, minutesText, isIncomplete } from '../meals.js';
+import { planFor, planTitle, planRecipe, setPlan, addExtra, extrasFor, extrasText, dishesFor, removeDish, clearDinner, restoreDishes, moveDinner, addDays, dateOf, overdueRecipes, addRecipe, onList, totalMinutes, minutesText, isIncomplete } from '../meals.js';
 import { useApp, useNow, ymd, shortDate } from './hooks.js';
 import { Icon } from './icons.js';
 import { Sheet } from './sheets.js';
-import { Photo, DinnerPicker, recipeMeta } from './food-bits.js';
+import { Photo, DinnerPicker, CourseSheet, recipeMeta } from './food-bits.js';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -16,6 +16,7 @@ export function PlannerScreen() {
   const [picked, setPicked] = useState(null);   // recipe waiting for a day
   const [choosing, setChoosing] = useState('');  // date whose picker is open
   const [open, setOpen] = useState('');          // date whose dinner is open
+  const [joining, setJoining] = useState(null);  // { date, recipe }: asking side, dessert or main
   const [drag, setDrag] = useState(null);        // { recipe, x, y, over }
   const suppress = useRef(false);
   const stop = useRef(() => {});                 // lets go of the window listeners of a drag
@@ -28,20 +29,25 @@ export function PlannerScreen() {
     const before = planFor(date);
     const old = before ? { recipe_id: before.recipe_id, label: before.label, servings: before.servings } : null;
     setPlan(date, what, app.memberId);
-    const undo = () => (old ? setPlan(date, old, app.memberId) : clearPlan(planFor(date), app.memberId));
+    const undo = () => (old ? setPlan(date, old, app.memberId) : removeDish(planFor(date), app.memberId));
     app.toast(planTitle(planFor(date)) + ' planned for ' + name(date), 'Undo', undo);
     setPicked(null); setChoosing(''); setOpen('');
   };
+  // A recipe dropped on an open day is dinner; on a planned day, ask how it fits in.
+  const place = (d, recipe) => {
+    if (planFor(d)) setJoining({ date: d, recipe: recipe });
+    else put(d, { recipe_id: recipe.id });
+  };
   const tapDay = (d) => {
-    if (picked) put(d, { recipe_id: picked.id });
+    if (picked) place(d, picked);
     else if (planFor(d)) setOpen(d);
     else setChoosing(d);
   };
 
-  const planned = days.map((d) => planFor(d)).filter((p) => p && p.recipe_id);
+  const planned = days.reduce((all, d) => all.concat(dishesFor(d)), []).filter((p) => p.recipe_id);
   const addWeek = () => {
     let added = 0;
-    let dinners = 0;
+    let dishes = 0;
     let already = 0;
     planned.forEach((p) => {
       const r = store.row('Recipes', p.recipe_id);
@@ -49,9 +55,9 @@ export function PlannerScreen() {
       if (onList(r.id)) { already += 1; return; }
       const mult = Number(p.servings) && Number(r.servings) ? Number(p.servings) / Number(r.servings) : 1;
       added += addRecipe(r, mult, [], app.memberId).added;
-      dinners += 1;
+      dishes += 1;
     });
-    app.toast(dinners ? added + ' items from ' + dinners + (dinners === 1 ? ' dinner' : ' dinners') + ' added to the list'
+    app.toast(dishes ? added + ' items from ' + dishes + (dishes === 1 ? ' recipe' : ' recipes') + ' added to the list'
       : already ? 'This week is already on the list' : 'No ingredients to add yet');
   };
 
@@ -80,7 +86,7 @@ export function PlannerScreen() {
       setDrag(null);
       setTimeout(() => { suppress.current = false; }, 50); // the click that follows a drag has been and gone
       const day = on && m.type === 'pointerup' ? dayAt(m.clientX, m.clientY) : '';
-      if (day) put(day, { recipe_id: recipe.id });
+      if (day) place(day, recipe);
     };
     stop.current();
     window.addEventListener('pointermove', move);
@@ -117,51 +123,83 @@ export function PlannerScreen() {
         <span class="tile-tags">${minutesText(totalMinutes(r)) || (r.last_cooked ? 'Last ' + shortDate(dateOf(r.last_cooked)) : 'Not made yet')}</span></button>`)}</div>` : null}
     ${drag ? html`<div class="drag-ghost" style=${'left:' + drag.x + 'px;top:' + drag.y + 'px'}><${Photo} recipe=${drag.recipe} class="photo-s" eager=${true} /><span class="clip">${drag.recipe.title}</span></div>` : null}
     ${choosing ? html`<${DinnerPicker} title=${'Dinner ' + (choosing === today ? 'tonight' : 'on ' + shortDate(dateOf(choosing)))} onPick=${(what) => put(choosing, what)} onClose=${() => setChoosing('')} />` : null}
+    ${joining ? html`<${CourseSheet} recipe=${joining.recipe} date=${joining.date} when=${joining.date === today ? 'Tonight' : shortDate(dateOf(joining.date))}
+      onDone=${(text, undo) => { setJoining(null); setPicked(null); app.toast(text, undo ? 'Undo' : undefined, undo); }} onClose=${() => setJoining(null)} />` : null}
     ${open && planFor(open) ? html`<${DinnerSheet} date=${open} today=${today} onChange=${() => { setChoosing(open); setOpen(''); }} onClose=${() => setOpen('')} />` : null}`;
 }
 
 function Day(props) {
   const d = dateOf(props.date);
   const p = planFor(props.date);
-  const r = p && p.recipe_id ? store.row('Recipes', p.recipe_id) : null;
+  const r = planRecipe(p);
   const title = planTitle(p);
+  const withText = extrasText(props.date);
   const tonight = props.date === props.today;
   const meta = [r ? minutesText(totalMinutes(r)) : '', p && p.servings ? 'serves ' + p.servings : '', tonight ? 'tonight' : ''].filter(Boolean).join(' · ');
   return html`<button data-day=${props.date} class=${'day' + (title ? '' : ' day-open') + (props.picked ? ' day-ready' : '') + (props.over ? ' day-over' : '') + (tonight ? ' day-today' : '')} onClick=${props.onTap}>
     <span class="day-date"><span>${tonight ? 'Today' : DOW[d.getDay()]}</span><b class="num">${d.getDate()}</b></span>
     ${title ? html`${r ? html`<${Photo} recipe=${r} class="photo-day" icon="var(--icon)" />` : html`<span class="photo photo-day photo-label"><${Icon} name="meals" /></span>`}
-        <span class="stack spacer" style="gap:0.3rem;min-width:0"><span class="day-title">${title}</span>${meta ? html`<span class="small muted">${meta}</span>` : null}</span>
-        ${props.picked ? html`<span class="small day-hint">Replace</span>` : html`<${Icon} name="chevronRight" size="var(--icon-s)" />`}`
+        <span class="stack spacer" style="gap:0.3rem;min-width:0"><span class="day-title">${title}</span>${withText ? html`<span class="day-with">with ${withText}</span>` : null}${meta ? html`<span class="small muted">${meta}</span>` : null}</span>
+        ${props.picked ? html`<span class="small day-hint">Add or replace</span>` : html`<${Icon} name="chevronRight" size="var(--icon-s)" />`}`
       : html`<span class="spacer day-hint">${props.picked ? 'Tap to put ' + props.picked.title + ' here' : 'Tap to plan dinner'}</span><${Icon} name="plus" />`}
   </button>`;
 }
 
+/** One planned dinner: its dishes, and adding a side or dessert. */
 function DinnerSheet(props) {
   const app = useApp();
   const [moving, setMoving] = useState(false);
+  const [adding, setAdding] = useState(''); // '' | 'side' | 'dessert'
   const p = planFor(props.date);
-  const r = p.recipe_id ? store.row('Recipes', p.recipe_id) : null;
-  const remove = () => {
-    clearPlan(p, app.memberId);
-    app.toast('Taken off the plan', 'Undo', () => store.save('MealPlan', { id: p.id, deleted: false }, app.memberId));
+  const extras = extrasFor(props.date);
+  const undoable = (text, gone) => app.toast(text, 'Undo', () => restoreDishes(gone, app.memberId));
+  const removeAll = () => {
     props.onClose();
+    undoable('Taken off the plan', clearDinner(props.date, app.memberId));
   };
+  const removeOne = (x) => {
+    removeDish(x.plan, app.memberId);
+    undoable(x.title + ' removed', [x.plan]);
+  };
+  if (adding) {
+    return html`<${DinnerPicker} title=${adding === 'side' ? 'Add a side' : 'Add a dessert'} course=${adding} taken=${[p].concat(extras.map((x) => x.plan)).map((x) => x.recipe_id).filter(Boolean)}
+      onPick=${(what) => { addExtra(props.date, what, adding, app.memberId); setAdding(''); }} onClose=${() => setAdding('')} />`;
+  }
   if (moving) {
     const days = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => addDays(props.today, n)).filter((d) => d !== props.date);
     return html`<${Sheet} title="Move it to" onClose=${props.onClose}><div class="stack">
-      ${days.map((d) => html`<button class="choice" key=${d} onClick=${() => { movePlan(p, d, app.memberId); app.toast('Moved to ' + shortDate(dateOf(d))); props.onClose(); }}>
+      ${days.map((d) => html`<button class="choice" key=${d} onClick=${() => { moveDinner(props.date, d, app.memberId); app.toast('Moved to ' + shortDate(dateOf(d))); props.onClose(); }}>
         <span class="spacer">${d === props.today ? 'Tonight' : shortDate(dateOf(d))}</span>
         <span class="small muted clip" style="font-weight:500">${planFor(d) ? 'Swaps with ' + planTitle(planFor(d)) : 'Open'}</span></button>`)}</div><//>`;
   }
-  return html`<${Sheet} title=${planTitle(p)} onClose=${props.onClose}>
-    ${r ? html`<${Photo} recipe=${r} class="photo-l" eager=${true} /><span class="muted">${recipeMeta(r)}</span>` : null}
+  return html`<${Sheet} title=${props.date === props.today ? 'Tonight' : shortDate(dateOf(props.date))} onClose=${props.onClose}>
     <div class="stack">
-      ${r ? html`<a class="btn btn-accent btn-block" href=${'#/meals/recipe/' + r.id} onClick=${props.onClose}>Open recipe</a>` : null}
+      <${Dish} label="Main" title=${planTitle(p)} recipe=${planRecipe(p)} onClose=${props.onClose} />
+      ${extras.map((x) => html`<${Dish} key=${x.plan.id} label=${x.course === 'side' ? 'Side' : 'Dessert'} title=${x.title} recipe=${x.recipe}
+        onRemove=${() => removeOne(x)} onClose=${props.onClose} />`)}
+    </div>
+    <div class="row">
+      <button class="btn btn-accent spacer" onClick=${() => setAdding('side')}><${Icon} name="plus" />Side</button>
+      <button class="btn btn-accent spacer" onClick=${() => setAdding('dessert')}><${Icon} name="plus" />Dessert</button>
+    </div>
+    <div class="stack">
       <div class="row wrap">
-        <button class="btn spacer" onClick=${props.onChange}>Change dinner</button>
+        <button class="btn spacer" onClick=${props.onChange}>Change main</button>
         <button class="btn spacer" onClick=${() => setMoving(true)}>Move to another day</button>
       </div>
-      <button class="btn btn-quiet btn-block" onClick=${remove}><${Icon} name="trash" />Take off the plan</button>
+      <button class="btn btn-quiet btn-block" onClick=${removeAll}><${Icon} name="trash" />${extras.length ? 'Take the whole dinner off' : 'Take off the plan'}</button>
     </div>
   <//>`;
+}
+
+function Dish(props) {
+  const r = props.recipe;
+  const inside = html`
+    ${r ? html`<${Photo} recipe=${r} class="photo-s" icon="var(--icon)" eager=${true} />` : html`<span class="photo photo-s photo-label"><${Icon} name="meals" /></span>`}
+    <span class="stack spacer" style="gap:0.2rem;min-width:0"><span class="eyebrow">${props.label}</span><span class="day-title">${props.title}</span>
+      ${r && recipeMeta(r) ? html`<span class="small muted clip" style="font-weight:500">${recipeMeta(r)}</span>` : null}</span>`;
+  return html`<div class="dish">
+    ${r ? html`<a class="dish-main" href=${'#/meals/recipe/' + r.id} onClick=${props.onClose}>${inside}<${Icon} name="chevronRight" size="var(--icon-s)" /></a>` : html`<div class="dish-main">${inside}</div>`}
+    ${props.onRemove ? html`<button class="item-edit" aria-label=${'Remove ' + props.title} onClick=${props.onRemove}><${Icon} name="close" /></button>` : null}
+  </div>`;
 }

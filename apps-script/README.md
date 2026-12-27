@@ -7,9 +7,10 @@ This folder is the hub's data layer: one Google Sheet plus a script attached to 
 | `Schema.gs` | Every tab and column (matches `SHEET_SCHEMA.md`) |
 | `Store.gs` | Reading and writing rows, settings, change tracking |
 | `Setup.gs` | Builds and repairs the tabs, the **Home Hub** menu, the household key |
-| `Api.gs` | The web API: key check, `bootstrap`, `sync`, `upsert`, `delete`, `completeChore` |
+| `Api.gs` | The web API: key check, `bootstrap`, `sync`, `upsert`, `delete`, `completeChore`, and the way in to recipes and calendars |
 | `Chores.gs` | Due dates, rotations, points, marking chores done |
 | `Recipes.gs` | "Add by link": reads the recipe data on a web page |
+| `Calendar.gs` | Reads and changes events in Google Calendar |
 | `Triggers.gs` | Nightly backup and chore recompute, tracking hand edits |
 | `Seed.gs` | Starter data (rooms, aisles, exercises, about 40 chores) and removable sample data |
 | `appsscript.json` | Time zone, permissions, web app settings |
@@ -72,7 +73,7 @@ Edits you make by hand sync to the app on its own.
 - In the **Settings** tab, put the Family calendar ID in `family_calendar_id`.
 - In the **Members** tab, put each person's Gmail address in `calendar_id`. A personal calendar's ID is the account's email address.
 
-The hub starts reading calendars in Phase 3.
+Then run **Home Hub › Check calendars**. It lists each calendar and says whether the hub can see it.
 
 **Don't delete rows.** Tick `deleted` instead. Otherwise devices that already copied the row never find out it's gone.
 
@@ -122,6 +123,9 @@ Every response is `{ "ok": true, "data": … }` or `{ "ok": false, "error": { "c
 | `delete` | `table`, `id` | the row, now `deleted: true` |
 | `completeChore` | `chore_id`, optional `skipped`, `note`, `done_at` | `{ chore, log }`. The chore comes back with its new `next_due` and `next_assignee`. |
 | `recipes.importUrl` | `url` | `{ recipe }`: title, ingredients, steps, times, servings, photo. Nothing is saved. Errors: `bad_url`, `blocked`, `no_recipe`, `needs_permission`. |
+| `calendar.list` | `from`, `to` (dates; `to` isn't included; up to 400 days) | `{ from, to, sources: [{ key, kind, member, name, state }], events: [{ uid, source, title, all_day, start, end, location, notes, repeats, guests }] }`. `state` is `ok`, `not_shared` or `error`. All-day events use plain dates, and `end` is the day after the last one. |
+| `calendar.upsert` | `event`; `hub_id` for a new one; to change one, also `was`, `changed` and `scope` (`one` or `all`) | `{ uid }`. Sending the same `hub_id` again never adds a second event. Errors: `needs_permission`, `not_shared`, `read_only`, `cant_move`, `not_found`, `bad_value`. |
+| `calendar.delete` | `was`, `scope` | `{ deleted: true }`, also when it was already gone. |
 | `pair.create` | | `{ code, expiresInSec }`. A 6-digit code that works once, for 10 minutes. |
 | `pair.redeem` | `code` (**no key needed**) | `{ key }`. After 10 wrong codes in 10 minutes, every code is refused until the window passes. |
 

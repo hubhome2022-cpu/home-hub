@@ -7,7 +7,10 @@ import { LS, idleMs, markActive, isNightTime, themeFor, applyTheme, setBusyCheck
 import { AppCtx, useApp, useData, useSyncStatus, useNow, useRoute, timeParts, members } from './hooks.js';
 import { Icon } from './icons.js';
 import { Avatar } from './bits.js';
+import { updateSun, weather } from '../weather.js';
 import { HomeScreen } from './home.js';
+import { CalendarScreen } from './calendar.js';
+import { EventSheet, EventForm } from './events.js';
 import { SettingsScreen } from './settings.js';
 import { MealsScreen, isCookRoute } from './meals.js';
 import { CookMode } from './cook.js';
@@ -54,17 +57,22 @@ export function App(props) {
 
   // Theme follows the night window; re-checked every minute.
   const now = useNow();
-  useEffect(() => { applyTheme(themeFor(store.setting)); }, [now]);
+  const forecast = store.getMeta('weather');
+  useEffect(() => { updateSun(); applyTheme(themeFor(store.setting)); }, [now, forecast]);
 
   // Cooking, running timers and half-typed recipes shouldn't be reloaded or covered.
   // A recipe left open for two hours no longer counts.
   useEffect(() => {
-    setBusyCheck(() => anyRunning() || (/^#\/meals\/(cook|edit|add)/.test(location.hash) && idleMs() < 2 * 3600000));
+    setBusyCheck(() => anyRunning() || (!!document.querySelector('.sheet form') && idleMs() < 2 * 3600000) || (/^#\/meals\/(cook|edit|add)/.test(location.hash) && idleMs() < 2 * 3600000));
   }, []);
 
   // Planned dinners count as cooked once their day has passed (after a sync, so the plan is current).
   const today = ymdOf(now);
-  const syncState = useSyncStatus().state;
+  const sync = useSyncStatus();
+  const syncState = sync.state;
+  // A change that was saved here but refused later (say, a calendar that's view-only): say so.
+  const refused = sync.problems[0];
+  useEffect(() => { if (refused) toast('A change didn\'t go through: ' + refused.message); }, [refused && refused.when]);
   useEffect(() => {
     if (syncState !== 'idle' || !getStatus().lastSync || LS.get('hh.counted') === today) return;
     LS.set('hh.counted', today);
@@ -94,19 +102,22 @@ export function App(props) {
   let screen;
   if (route === 'home') screen = html`<${HomeScreen} />`;
   else if (section === 'meals') screen = html`<${MealsScreen} route=${route} />`;
+  else if (section === 'calendar') screen = html`<${CalendarScreen} route=${route} />`;
   else if (route === 'settings') screen = html`<${SettingsScreen} />`;
   else screen = html`<${ComingSoon} route=${route} />`;
 
   return html`<${AppCtx.Provider} value=${ctx}>
     ${isCookRoute(route) ? html`<${CookMode} key=${route} id=${route.split('/')[2]} />` : html`<div class="app">
       <${StatusBar} route=${route} />
-      <main class="main" id="main" key=${route}>
+      <main class=${section === 'calendar' ? 'main main-fit' : 'main'} id="main" key=${section === 'calendar' ? section : route}>
         <div class="screen-enter stack" style="gap:var(--gap)">${screen}</div>
       </main>
       ${mode === 'hub' ? html`<${HubDock} route=${section} />` : html`<${PhoneTabs} route=${section} />`}
     </div>`}
     ${sheet === 'member' ? html`<${MemberSheet} onClose=${() => setSheet(null)} />` : null}
     ${sheet === 'add' ? html`<${QuickAddSheet} onClose=${() => setSheet(null)} />` : null}
+    ${sheet && sheet.type === 'event' ? html`<${EventSheet} event=${sheet.event} onClose=${() => setSheet(null)} />` : null}
+    ${sheet && sheet.type === 'event-form' ? html`<${EventForm} event=${sheet.event} date=${sheet.date} hour=${sheet.hour} onClose=${() => setSheet(null)} />` : null}
     <${TimerAlert} />
     ${toastMsg ? html`<div class="toast" role="status"><span>${toastMsg.text}</span>${toastMsg.action
       ? html`<button onClick=${() => { toastMsg.run(); setToastMsg(null); }}>${toastMsg.action}</button>` : null}</div>` : null}
@@ -122,7 +133,9 @@ function StatusBar(props) {
   const t = timeParts(now);
   const m = app.member;
   const isHome = props.route === 'home';
-  const left = app.mode === 'hub' && isHome ? greetingLine(now) : t.time + ' ' + t.ampm;
+  const w = app.mode === 'hub' ? weather(now) : null;
+  const left = app.mode === 'hub' && isHome ? greetingLine(now)
+    : t.time + ' ' + t.ampm + (w && w.now ? ' · ' + w.now.temp + '° ' + w.now.sky : '');
   return html`<header class="status">
     <span class="status-left">${left}${app.demo ? ' · Demo' : ''}</span>
     <div class="status-right">

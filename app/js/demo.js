@@ -5,6 +5,7 @@
 
 import { ApiError, NetworkError } from './api.js';
 import { TABLE_NAMES } from './schema.js';
+import { applyOp, repeatOut, startDay, lastDay } from './calendar.js';
 
 const STORAGE_KEY = 'hh.demo.server';
 const LATENCY_MS = 450;
@@ -54,6 +55,7 @@ function seed() {
   put('Recipes', { id: 'rcp_demo9', title: 'Grandma\'s Pot Pie', tags: 'Chicken', source_url: 'https://example.com/pot-pie', import_status: 'needs_review' });
   put('MealPlan', { id: 'mpl_demo1', date: today, meal: 'dinner', recipe_id: 'rcp_demo1' });
   put('MealPlan', { id: 'mpl_demo2', date: tomorrow, meal: 'dinner', recipe_id: 'rcp_demo2' });
+  put('MealPlan', { id: 'mpl_demo4', date: tomorrow, meal: 'dinner', recipe_id: 'rcp_demo5', notes: 'side' });
   put('MealPlan', { id: 'mpl_demo3', date: ymd(new Date(Date.now() + 3 * 864e5)), meal: 'dinner', label: 'Leftovers' });
   [['produce', 'Produce'], ['bakery', 'Bakery'], ['meat_seafood', 'Meat & seafood'], ['deli', 'Deli'], ['dairy_eggs', 'Dairy & eggs'], ['frozen', 'Frozen'],
     ['pantry', 'Pantry'], ['snacks', 'Snacks'], ['drinks', 'Drinks'], ['household', 'Household'], ['pet', 'Pet'], ['other', 'Other']].forEach((x, i) => {
@@ -70,8 +72,33 @@ function seed() {
     color: 'yellow', pinned: false, expires_at: new Date(Date.now() + 3 * 864e5).toISOString() });
   return {
     tables: t,
-    settings: { timezone: 'America/Chicago', night_start: '21:00', night_end: '05:00', ambient_after_min: '5', nightly_reload: '03:00', units_distance: 'mi', week_starts_on: 'SUN' }
+    settings: { timezone: 'America/Chicago', night_start: '21:00', night_end: '05:00', ambient_after_min: '5', nightly_reload: '03:00', units_distance: 'mi', week_starts_on: 'SUN', latitude: '41.88', longitude: '-87.63', weather_place: 'Sampletown' }
   };
+}
+
+/** Made-up events around today, for the demo's pretend Google calendars. */
+function seedEvents() {
+  const at = (days, h, m) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m || 0, 0, 0); return d.toISOString(); };
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  let n = 0;
+  const ev = (source, title, start, end, more) => Object.assign({ uid: 'demo' + (++n) + '@google.com', source: source, title: title, all_day: start.length === 10,
+    start: start, end: end, location: '', notes: '', repeats: false, guests: 0 }, more);
+  const J = 'mem_jeremy';
+  const A = 'mem_allison';
+  const both = ev(J, 'Dinner with friends', at(4, 18, 30), at(4, 21), { location: 'Their place', guests: 1 });
+  return [
+    ev(J, 'Dentist', at(0, 9), at(0, 10), { location: 'Main Street Dental' }), ev(A, 'Yoga', at(0, 17, 30), at(0, 18, 30)),
+    ev('family', 'Movie night', at(0, 20), at(0, 23)), ev(A, 'Haircut', at(1, 10, 15), at(1, 11)), ev(J, 'Oil change', at(1, 10), at(1, 11, 30)),
+    ev('family', 'Scout to the vet', at(2, 14), at(2, 15), { notes: 'Bring the vaccine card.' }), both, Object.assign({}, both, { source: A }),
+    ev('family', 'Weekend at the lake', day(6), day(9)), ev('extra1', 'Sample holiday', day(5), day(6)), ev(J, 'Late shift', at(3, 22), at(4, 2))
+  ].concat(repeatOut(ev(A, 'Book club', at(-19, 19), at(-19, 20, 30), { repeats: true }), 'weekly', ''));
+}
+
+/** Sample weather, so the demo never asks the internet. */
+export function demoWeather() {
+  const codes = [2, 61, 3, 0, 73, 1, 95];
+  return { temp: 41, code: 2, isDay: new Date().getHours() >= 7 && new Date().getHours() < 17,
+    days: codes.map((c, i) => { const d = ymd(new Date(Date.now() + i * 864e5)); return { date: d, code: c, hi: 45 - i * 2, lo: 31 - i, sunrise: d + 'T07:18', sunset: d + 'T16:32' }; }) };
 }
 
 export class DemoServer {
@@ -83,6 +110,7 @@ export class DemoServer {
       this.data = null;
     }
     if (!this.data) this.data = seed();
+    if (!this.data.events) this.data.events = seedEvents();
     this.settingsStamp = this.data.settingsStamp || new Date(0).toISOString();
   }
 
@@ -93,6 +121,7 @@ export class DemoServer {
   reset() {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
     this.data = seed();
+    this.data.events = seedEvents();
   }
 
   async call(action, body, who) {
@@ -146,6 +175,18 @@ export class DemoServer {
       if (/blocked/.test(body.url)) throw new ApiError('blocked', 'That site refused.');
       return { recipe: { title: 'Weeknight Tomato Soup', source_url: body.url, image_url: '', servings: 4, prep_min: 10, cook_min: 25, tags: 'Soup',
         ingredients: '2 (28 ounce) cans whole tomatoes\n1 onion, chopped\n4 tbsp butter\n1/2 cup heavy cream', steps: 'Melt the butter and soften the onion for 8 minutes.\nAdd the tomatoes and simmer for 15 minutes.\nBlend, then stir in the cream.' } };
+    }
+    if (action === 'calendar.list') {
+      const person = (id) => ({ key: id, kind: 'member', member: id, name: t.Members[id].name, state: 'ok' });
+      return { from: body.from, to: body.to,
+        sources: [person('mem_jeremy'), person('mem_allison'), { key: 'family', kind: 'family', member: '', name: 'Family', state: 'ok' }, { key: 'extra1', kind: 'extra', member: '', name: 'Holidays', state: 'ok' }],
+        events: this.data.events.filter((e) => startDay(e) < body.to && lastDay(e) >= body.from).map((e) => { const x = Object.assign({}, e); delete x.hub_id; return x; }) };
+    }
+    if (action === 'calendar.upsert' || action === 'calendar.delete') {
+      const uid = body.was && (!body.event || body.was.source === body.event.source) && body.was.uid ? body.was.uid : 'demo' + Date.now() + '@google.com';
+      this.data.events = applyOp(this.data.events, action, body, uid);
+      this.persist();
+      return action === 'calendar.delete' ? { deleted: true } : { uid: uid };
     }
     if (action === 'completeChore') {
       const c = t.Chores[body.chore_id];

@@ -99,37 +99,109 @@ export function overdueRecipes(today, count) {
     .slice(0, count);
 }
 
-/* ---------- Dinner plan ---------- */
+/* ---------- Dinner plan ----------
+ * A dinner is one main dish plus any number of sides and desserts. Each dish is its own
+ * MealPlan row; a side or dessert says so in its `notes` column, and a main leaves it blank.
+ */
 
-export function planFor(date) {
-  return store.rows('MealPlan')
-    .filter((p) => p.date === date && (p.meal || 'dinner') === 'dinner')
+export const COURSES = ['side', 'dessert'];
+
+function courseOf(p) {
+  const c = String(p.notes || '').trim().toLowerCase();
+  return COURSES.indexOf(c) === -1 ? 'main' : c;
+}
+
+function dinnerRows(date) {
+  return store.rows('MealPlan').filter((p) => p.date === date && (p.meal || 'dinner') === 'dinner');
+}
+
+function mainRow(date) {
+  return dinnerRows(date).filter((p) => courseOf(p) === 'main')
     .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0] || null;
+}
+
+function extraRows(date) {
+  return dinnerRows(date).filter((p) => courseOf(p) !== 'main')
+    .sort((a, b) => COURSES.indexOf(courseOf(a)) - COURSES.indexOf(courseOf(b)) || String(a.created_at).localeCompare(String(b.created_at)));
+}
+
+/** The day's main dish. If only a side or dessert is planned, that stands in for it. */
+export function planFor(date) { return mainRow(date) || extraRows(date)[0] || null; }
+
+/** What goes with the main: [{ plan, course: 'side'|'dessert', title, recipe }]. */
+export function extrasFor(date) {
+  const main = planFor(date);
+  return extraRows(date).filter((p) => p !== main).map((p) => ({ plan: p, course: courseOf(p), title: planTitle(p), recipe: planRecipe(p) }));
+}
+
+/** Every dish planned for a day, main first. */
+export function dishesFor(date) {
+  const main = planFor(date);
+  return main ? [main].concat(extrasFor(date).map((x) => x.plan)) : [];
+}
+
+export function planRecipe(p) {
+  const r = p && p.recipe_id ? store.row('Recipes', p.recipe_id) : null;
+  return r && !r.deleted ? r : null;
 }
 
 export function planTitle(p) {
   if (!p) return '';
-  const r = p.recipe_id ? store.row('Recipes', p.recipe_id) : null;
-  return r && !r.deleted ? r.title : p.label || '';
+  const r = planRecipe(p);
+  return r ? r.title : p.label || '';
 }
 
-/** Puts a recipe or a label ("Leftovers") on a day, replacing what was there. One dinner per day. */
+/** "Greek Salad and Apple Pie", or '' when the main stands alone. */
+export function extrasText(date) {
+  const names = extrasFor(date).map((x) => x.title).filter(Boolean);
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+}
+
+/** What a recipe's tags say it is: 'main', 'side' or 'dessert'. */
+export function guessCourse(r) {
+  if (!r || isDinner(r)) return 'main';
+  return splitList(r.tags).some((t) => /^desserts?$/i.test(t)) ? 'dessert' : 'side';
+}
+
+/** Puts a recipe or a label ("Leftovers") on a day as the main dish, replacing the main that was there. Sides stay. */
 export function setPlan(date, what, member) {
-  const same = store.rows('MealPlan').filter((p) => p.date === date && (p.meal || 'dinner') === 'dinner');
-  const keep = planFor(date);
-  same.forEach((p) => { if (p.id !== keep.id) store.remove('MealPlan', p.id, member); });
-  const fields = { date: date, meal: 'dinner', recipe_id: what.recipe_id || '', label: what.label || '', servings: what.servings || '' };
+  const keep = mainRow(date);
+  dinnerRows(date).forEach((p) => { if (keep && courseOf(p) === 'main' && p.id !== keep.id) store.remove('MealPlan', p.id, member); });
+  const fields = { date: date, meal: 'dinner', recipe_id: what.recipe_id || '', label: what.label || '', servings: what.servings || '', notes: '' };
   if (keep) fields.id = keep.id;
   return store.save('MealPlan', fields, member);
 }
 
-export function clearPlan(p, member) { return store.remove('MealPlan', p.id, member); }
+/** Adds a side or dessert to a day. */
+export function addExtra(date, what, course, member) {
+  return store.save('MealPlan', { date: date, meal: 'dinner', recipe_id: what.recipe_id || '', label: what.label || '', servings: what.servings || '', notes: course }, member);
+}
 
-/** Moves a dinner to another day; if that day has one, they swap. */
-export function movePlan(p, date, member) {
-  const other = planFor(date);
-  if (other) store.save('MealPlan', { id: other.id, date: p.date }, member);
-  store.save('MealPlan', { id: p.id, date: date }, member);
+/** Turns the day's main into a side or dessert, making room for another main. */
+export function demoteMain(date, course, member) {
+  const main = mainRow(date);
+  if (main) store.save('MealPlan', { id: main.id, notes: course }, member);
+}
+
+export function removeDish(p, member) { return store.remove('MealPlan', p.id, member); }
+
+/** Takes the whole dinner off a day. Returns what was removed, for restoreDishes. */
+export function clearDinner(date, member) {
+  const gone = dinnerRows(date).slice();
+  gone.forEach((p) => store.remove('MealPlan', p.id, member));
+  return gone;
+}
+
+export function restoreDishes(list, member) {
+  list.forEach((p) => store.save('MealPlan', { id: p.id, deleted: false }, member));
+}
+
+/** Moves a whole dinner to another day; if that day has one, they swap. */
+export function moveDinner(from, to, member) {
+  const a = dinnerRows(from).slice();
+  const b = dinnerRows(to).slice();
+  a.forEach((p) => store.save('MealPlan', { id: p.id, date: to }, member));
+  b.forEach((p) => store.save('MealPlan', { id: p.id, date: from }, member));
 }
 
 /* ---------- Grocery list ---------- */

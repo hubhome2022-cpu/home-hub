@@ -3,9 +3,11 @@
 import { html, render } from './vendor.js';
 import { API_URL } from '../config.js';
 import { createApi } from './api.js';
-import { DemoServer } from './demo.js';
+import { DemoServer, demoWeather } from './demo.js';
 import * as store from './store.js';
-import { startSync } from './sync.js';
+import { startSync, afterSync } from './sync.js';
+import { initCalendar, refreshCalendar } from './calendar.js';
+import { initWeather, refreshWeather } from './weather.js';
 import {
   LS, detectMode, applyMode, applyTheme, themeFor, keepAwake, scheduleNightlyReload, registerServiceWorker, idleMs, isBusy
 } from './device.js';
@@ -64,6 +66,10 @@ async function connect(way, value) {
 
 async function startApp(api, dbName, demoServer) {
   await store.initStore(dbName);
+  initCalendar(api);
+  initWeather(demoServer ? demoWeather : null);
+  afterSync(() => refreshCalendar(false));
+  afterSync(() => { refreshWeather(false).catch((e) => console.warn(e)); }); // never holds up a sync
   applyTheme(themeFor(store.setting));
   const draw = () => render(html`<${App} mode=${mode} demo=${!!demoServer} api=${api}
     onSignOut=${() => signOut(demoServer)} updateReady=${updateReady} />`, root);

@@ -5,7 +5,7 @@
 
 var fso = new ActiveXObject('Scripting.FileSystemObject');
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
-var files = ['Schema.gs', 'Store.gs', 'Setup.gs', 'Api.gs', 'Chores.gs', 'Triggers.gs', 'Seed.gs', 'Recipes.gs'];
+var files = ['Schema.gs', 'Store.gs', 'Setup.gs', 'Api.gs', 'Chores.gs', 'Triggers.gs', 'Seed.gs', 'Recipes.gs', 'Calendar.gs'];
 for (var f = 0; f < files.length; f++) {
   var path = root + '\\apps-script\\' + files[f];
   var src = fso.OpenTextFile(path, 1, false, -2).ReadAll();

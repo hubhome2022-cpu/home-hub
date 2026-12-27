@@ -13,6 +13,7 @@ function onOpen() {
     .addItem('Remove sample data', 'removeSampleData')
     .addSeparator()
     .addItem('Install nightly jobs', 'installTriggers')
+    .addItem('Check calendars', 'checkCalendars')
     .addItem('Recompute chore due dates', 'recomputeAllChores')
     .addItem('Back up now', 'nightlyBackup')
     .addSeparator()

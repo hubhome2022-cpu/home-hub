@@ -15,7 +15,7 @@
  *   {range: 'Rooms'}  dropdown fed by another tab's `name` column
  */
 
-var API_VERSION = '1.2.0';
+var API_VERSION = '1.3.0';
 
 var STANDARD_COLUMNS = [
   ['id', 'id'],
@@ -111,6 +111,7 @@ var SETTINGS_DEFAULTS = [
   ['timezone', 'America/Chicago'],
   ['latitude', ''],
   ['longitude', ''],
+  ['weather_place', ''],
   ['units_weight', 'lb'],
   ['units_distance', 'mi'],
   ['week_starts_on', 'SUN'],

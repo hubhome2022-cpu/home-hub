@@ -49,13 +49,18 @@ export function isNightTime(start, end, now) {
   return s <= e ? t >= s && t < e : t >= s || t < e;
 }
 
-/** Dark from night_start until 6 am-ish; Phase 3 switches this to real sunset times. */
+let sun = null;
+/** Today's { sunrise, sunset } as Dates, from the weather. */
+export function setSun(s) { sun = s; }
+
+/** Dark from sunset to sunrise, and through the night hours. Without weather, 7 pm to 6 am. */
 export function themeFor(settingsGet, now) {
   const choice = LS.get('hh.theme') || 'auto';
   if (choice === 'light' || choice === 'dark') return choice;
   const d = now || new Date();
   const h = d.getHours();
   if (isNightTime(settingsGet('night_start', '21:00'), settingsGet('night_end', '05:00'), d)) return 'dark';
+  if (sun && sun.sunset.toDateString() === d.toDateString()) return d >= sun.sunset || d < sun.sunrise ? 'dark' : 'light';
   return h >= 19 || h < 6 ? 'dark' : 'light';
 }
 

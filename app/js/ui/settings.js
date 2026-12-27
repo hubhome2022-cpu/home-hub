@@ -4,6 +4,8 @@ import { html, useState, useEffect } from '../vendor.js';
 import { syncNow } from '../sync.js';
 import { forcedMode, setForcedMode, themeChoice, setThemeChoice, applyTheme, themeFor, capabilities } from '../device.js';
 import * as store from '../store.js';
+import { sources, calendarState, refreshCalendar } from '../calendar.js';
+import { weather, weatherPlace, refreshWeather, findTown } from '../weather.js';
 import { APP_VERSION } from '../../config.js';
 import { useApp, useSyncStatus, relativeTime } from './hooks.js';
 import { Icon } from './icons.js';
@@ -13,6 +15,8 @@ export function SettingsScreen() {
   return html`
     <h1 class="h1">Settings</h1>
     <${SyncCard} />
+    <${CalendarsCard} />
+    <${WeatherCard} />
     <${PairCard} />
     <${DeviceCard} />
     <${BrowserCard} />
@@ -52,6 +56,70 @@ function SyncCard() {
       <span class="eyebrow">Changes the Sheet refused</span>
       ${s.problems.map((p) => html`<div class="small"><strong>${p.code}</strong> · ${p.message}</div>`)}
     </div>` : null}
+  </section>`;
+}
+
+function CalendarsCard() {
+  const [busy, setBusy] = useState(false);
+  const s = calendarState();
+  const list = sources();
+  const says = { ok: 'Connected', not_shared: 'Not shared with the hub yet', error: 'Couldn\'t be read just now' };
+  const note = s.problem === 'needs_update' ? 'The Google Sheet\'s script needs its calendar update first.'
+    : s.problem === 'needs_permission' ? 'The Google Sheet needs permission to use your calendars. In the Sheet, run Home Hub › Set up or repair sheet.'
+      : s.empty ? 'No calendars yet. In the Google Sheet, fill in Members › calendar_id and Settings › family_calendar_id.'
+        : s.problem ? 'Couldn\'t reach your calendars just now.' : '';
+  return html`<section class="card" aria-labelledby="cals-h">
+    <div class="card-head">
+      <h2 class="h3" id="cals-h">Google calendars</h2>
+      <button class="btn" disabled=${busy} onClick=${async () => { setBusy(true); await refreshCalendar(true); setBusy(false); }}>
+        <${Icon} name="refresh" size="var(--icon-s)" />${busy ? 'Checking…' : 'Check now'}</button>
+    </div>
+    ${note ? html`<div class="banner">${note}</div>` : null}
+    ${list.map((x) => html`<div class="kv" key=${x.key}><span class="row"><span class="cal-dot" style=${'background:' + x.color}></span>${x.name}</span><span>${says[x.state] || x.state}</span></div>`)}
+    ${s.fetchedAt ? html`<div class="kv"><span class="muted">Last read</span><span>${relativeTime(s.fetchedAt)}</span></div>` : null}
+  </section>`;
+}
+
+function WeatherCard() {
+  const app = useApp();
+  const place = weatherPlace();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const [found, setFound] = useState(null); // null | [towns]
+  const [state, setState] = useState('');
+  const w = place ? weather(new Date()) : null;
+  const search = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setState('busy');
+    try { setFound(await findTown(name)); setState(''); } catch (err) { setFound(null); setState('Couldn\'t search just now. Check the connection and try again.'); }
+  };
+  const pick = (t) => {
+    store.saveSetting('latitude', t.lat, app.memberId);
+    store.saveSetting('longitude', t.lon, app.memberId);
+    store.saveSetting('weather_place', t.name, app.memberId);
+    setEditing(false); setFound(null); setName('');
+    app.toast('Weather set to ' + t.name);
+    refreshWeather(true).catch((err) => console.warn(err));
+  };
+  return html`<section class="card" aria-labelledby="wx-h">
+    <div class="card-head">
+      <h2 class="h3" id="wx-h">Weather</h2>
+      ${place && !editing ? html`<button class="btn" onClick=${() => setEditing(true)}>Change town</button>` : null}
+    </div>
+    ${place && !editing ? html`<div class="kv"><span class="muted">Town</span><span>${store.setting('weather_place', '') || place.lat + ', ' + place.lon}</span></div>
+      <div class="kv"><span class="muted">Now</span><span>${w && w.now ? w.now.temp + '° ' + w.now.sky : 'No reading yet'}</span></div>`
+      : html`<form class="stack" onSubmit=${search}>
+        <div class="field"><label for="w-town">Your town</label>
+          <div class="row"><input id="w-town" class="input spacer" value=${name} onInput=${(e) => setName(e.target.value)} autocomplete="off" />
+            <button class="btn btn-ink" disabled=${!name.trim() || state === 'busy'}>${state === 'busy' ? 'Looking…' : 'Find'}</button></div></div>
+        ${state && state !== 'busy' ? html`<span class="error-text" role="alert">${state}</span>` : null}
+        ${found && !found.length ? html`<p class="muted">No town by that name. Try just the town, without the state.</p>` : null}
+        ${(found || []).map((t) => html`<button type="button" class="choice" key=${t.lat + ',' + t.lon} onClick=${() => pick(t)}><${Icon} name="pin" />
+          <span class="stack spacer" style="gap:0.2rem;min-width:0"><span>${t.name}</span><span class="small muted clip" style="font-weight:500">${t.region}</span></span></button>`)}
+        ${place ? html`<button type="button" class="btn btn-quiet" onClick=${() => { setEditing(false); setFound(null); }}>Keep the current town</button>` : null}
+      </form>`}
+    <span class="small muted">Used for the forecast and for going dark at sunset. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</span>
   </section>`;
 }
 
@@ -111,7 +179,7 @@ function DeviceCard() {
         ${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map((o) => html`<button role="radio"
           aria-checked=${theme === o[0] ? 'true' : 'false'} aria-selected=${theme === o[0] ? 'true' : 'false'} onClick=${() => pickTheme(o[0])}>${o[1]}</button>`)}
       </div>
-      <span class="small muted">Automatic goes dark in the evening and at night.</span>
+      <span class="small muted">Automatic goes dark at sunset and through the night.</span>
     </div>
   </section>`;
 }
