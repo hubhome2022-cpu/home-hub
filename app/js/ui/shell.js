@@ -1,12 +1,17 @@
-﻿import { html, useState, useEffect, useMemo, useCallback } from '../vendor.js';
+﻿import { html, useState, useEffect, useMemo, useCallback, useRef } from '../vendor.js';
 import * as store from '../store.js';
-import { syncNow } from '../sync.js';
-import { LS, idleMs, markActive, isNightTime, themeFor, applyTheme } from '../device.js';
+import { syncNow, getStatus } from '../sync.js';
+import { anyRunning } from '../kitchen.js';
+import { countPastDinners, ymdOf } from '../meals.js';
+import { LS, idleMs, markActive, isNightTime, themeFor, applyTheme, setBusyCheck, isBusy } from '../device.js';
 import { AppCtx, useApp, useData, useSyncStatus, useNow, useRoute, timeParts, members } from './hooks.js';
 import { Icon } from './icons.js';
 import { Avatar } from './bits.js';
 import { HomeScreen } from './home.js';
 import { SettingsScreen } from './settings.js';
+import { MealsScreen, isCookRoute } from './meals.js';
+import { CookMode } from './cook.js';
+import { TimerPill, TimerAlert } from './timers.js';
 import { ComingSoon } from './placeholder.js';
 import { MemberSheet, QuickAddSheet } from './sheets.js';
 import { Ambient, Night } from './ambient.js';
@@ -27,17 +32,19 @@ export function App(props) {
   const mode = props.mode;
   const [memberId, setMemberIdState] = useState(() => LS.get('hh.member') || '');
   const [sheet, setSheet] = useState(null);
-  const [toastMsg, setToastMsg] = useState('');
+  const [toastMsg, setToastMsg] = useState(null); // { text, action, run }
   const [overlay, setOverlay] = useState(null); // null | 'ambient' | 'night'
 
   const people = members();
   const member = people.find((m) => m.id === memberId) || people[0] || null;
 
   const setMember = useCallback((id) => { LS.set('hh.member', id); setMemberIdState(id); }, []);
-  const toast = useCallback((msg) => {
-    setToastMsg(msg);
-    clearTimeout(toast.t);
-    toast.t = setTimeout(() => setToastMsg(''), 3200);
+  // toast('Saved') or toast('Removed', 'Undo', () => …)
+  const toastTimer = useRef(0);
+  const toast = useCallback((text, action, run) => {
+    setToastMsg({ text: text, action: action, run: run });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMsg(null), action ? 7000 : 3200);
   }, []);
 
   const ctx = useMemo(() => ({
@@ -49,12 +56,27 @@ export function App(props) {
   const now = useNow();
   useEffect(() => { applyTheme(themeFor(store.setting)); }, [now]);
 
+  // Cooking, running timers and half-typed recipes shouldn't be reloaded or covered.
+  // A recipe left open for two hours no longer counts.
+  useEffect(() => {
+    setBusyCheck(() => anyRunning() || (/^#\/meals\/(cook|edit|add)/.test(location.hash) && idleMs() < 2 * 3600000));
+  }, []);
+
+  // Planned dinners count as cooked once their day has passed (after a sync, so the plan is current).
+  const today = ymdOf(now);
+  const syncState = useSyncStatus().state;
+  useEffect(() => {
+    if (syncState !== 'idle' || !getStatus().lastSync || LS.get('hh.counted') === today) return;
+    LS.set('hh.counted', today);
+    countPastDinners(today, 'system');
+  }, [today, syncState]);
+
   // Hub: after a few idle minutes show the ambient screen (or the night clock).
   useEffect(() => {
     if (mode !== 'hub') return undefined;
     const check = () => {
       const after = Math.max(1, Number(store.setting('ambient_after_min', '5')) || 5) * 60000;
-      if (sheet || idleMs() < after) return;
+      if (sheet || isBusy() || idleMs() < after) return;
       const night = isNightTime(store.setting('night_start', '21:00'), store.setting('night_end', '05:00'));
       setOverlay(night ? 'night' : 'ambient');
     };
@@ -65,25 +87,29 @@ export function App(props) {
   const wake = () => {
     markActive();
     setOverlay(null);
-    if (location.hash !== '#/home') location.hash = '#/home';
+    if (location.hash !== '#/home' && !isCookRoute(route)) location.hash = '#/home';
   };
 
+  const section = route.split('/')[0];
   let screen;
   if (route === 'home') screen = html`<${HomeScreen} />`;
+  else if (section === 'meals') screen = html`<${MealsScreen} route=${route} />`;
   else if (route === 'settings') screen = html`<${SettingsScreen} />`;
   else screen = html`<${ComingSoon} route=${route} />`;
 
   return html`<${AppCtx.Provider} value=${ctx}>
-    <div class="app">
+    ${isCookRoute(route) ? html`<${CookMode} key=${route} id=${route.split('/')[2]} />` : html`<div class="app">
       <${StatusBar} route=${route} />
       <main class="main" id="main" key=${route}>
         <div class="screen-enter stack" style="gap:var(--gap)">${screen}</div>
       </main>
-      ${mode === 'hub' ? html`<${HubDock} route=${route} />` : html`<${PhoneTabs} route=${route} />`}
-    </div>
+      ${mode === 'hub' ? html`<${HubDock} route=${section} />` : html`<${PhoneTabs} route=${section} />`}
+    </div>`}
     ${sheet === 'member' ? html`<${MemberSheet} onClose=${() => setSheet(null)} />` : null}
     ${sheet === 'add' ? html`<${QuickAddSheet} onClose=${() => setSheet(null)} />` : null}
-    ${toastMsg ? html`<div class="toast" role="status">${toastMsg}</div>` : null}
+    <${TimerAlert} />
+    ${toastMsg ? html`<div class="toast" role="status"><span>${toastMsg.text}</span>${toastMsg.action
+      ? html`<button onClick=${() => { toastMsg.run(); setToastMsg(null); }}>${toastMsg.action}</button>` : null}</div>` : null}
     ${overlay === 'ambient' ? html`<${Ambient} onWake=${wake} />` : null}
     ${overlay === 'night' ? html`<${Night} onWake=${wake} />` : null}
   <//>`;
@@ -100,6 +126,7 @@ function StatusBar(props) {
   return html`<header class="status">
     <span class="status-left">${left}${app.demo ? ' · Demo' : ''}</span>
     <div class="status-right">
+      <${TimerPill} />
       <${SyncPill} sync=${sync} />
       <button class="who" onClick=${() => app.openSheet('member')}
         aria-label=${m ? 'Switch person, now ' + m.name : 'Choose who is using the hub'}>

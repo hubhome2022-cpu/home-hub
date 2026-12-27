@@ -21,11 +21,24 @@ const P = {
   gear: ['M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z', 'M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z'],
   key: ['M15.5 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', 'M10.3 9.7 3 17v4h4v-2h2v-2h2l1.5-1.5'],
   link: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1', 'M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+  search: ['M16.2 16.2L21 21'],
+  star: ['M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z'],
+  timer: ['M12 9.5V14l2.5 1.5M9.5 2.5h5'],
+  sun: ['M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'],
+  play: ['M7.5 4.5v15l12-7.5z'],
+  pause: ['M8.5 5v14M15.5 5v14'],
+  dice: ['M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01'],
+  edit: ['M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z', 'M14.5 7.5l3 3'],
+  trash: ['M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5'],
   flame: ['M12 21c3.9 0 6.5-2.6 6.5-6.2 0-3.6-2.6-5.6-3.6-8.8-1.6 1.2-2.4 3-2.4 4.6-1.3-.8-2-2.3-2-3.9C8 8.6 5.5 11.4 5.5 14.8 5.5 18.4 8.1 21 12 21z'],
   sparkle: ['M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.4 2.4M15.3 15.3l2.4 2.4M6.3 17.7l2.4-2.4M15.3 8.7l2.4-2.4']
 };
 
 const EXTRA = {
+  search: html`<circle cx="10.5" cy="10.5" r="7"></circle>`,
+  timer: html`<circle cx="12" cy="14" r="7.5"></circle>`,
+  sun: html`<circle cx="12" cy="12" r="4"></circle>`,
+  dice: html`<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"></rect>`,
   calendar: html`<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"></rect>`,
   cart: html`<circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle>`
 };
@@ -35,7 +48,7 @@ export function Icon(props) {
   const size = props.size || 'var(--icon)';
   const paths = P[props.name] || [];
   const label = props.label;
-  return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${props.stroke || 2}
+  return html`<svg viewBox="0 0 24 24" fill=${props.fill ? 'currentColor' : 'none'} stroke="currentColor" stroke-width=${props.stroke || 2}
     stroke-linecap="round" stroke-linejoin="round" style=${'width:' + size + ';height:' + size + ';flex-shrink:0'}
     aria-hidden=${label ? null : 'true'} role=${label ? 'img' : null} aria-label=${label || null}>
     ${EXTRA[props.name] || null}

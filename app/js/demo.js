@@ -13,6 +13,24 @@ function ymd(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+const DEMO_RECIPES = [
+  { title: 'Lemon Chicken with Lemon Butter Sauce', tags: 'Chicken, Weeknight', servings: 4, prep_min: 15, cook_min: 25, favorite: true, rating: 5, times_cooked: 3, last_cooked: '2026-10-02',
+    ingredients: '1 ½ lb boneless skinless chicken breasts\n1/2 cup all-purpose flour\n1 tsp kosher salt\n1/2 tsp black pepper\n2 tbsp olive oil\n3 garlic cloves (minced)\n1 cup chicken broth\n1/4 cup plus 1 tbsp lemon juice\n4 tbsp butter\n2 tbsp chopped fresh parsley',
+    steps: 'Slice the chicken in half so the pieces are thin, then season with salt and pepper.\nDredge the chicken in flour and shake off the extra.\nHeat the olive oil over medium-high heat. Cook the chicken until golden, 4 to 5 minutes per side. Set it aside.\nAdd the garlic and stir for 30 seconds. Pour in the broth and lemon juice and simmer for 9 minutes, until it has reduced by half.\nTurn off the heat, whisk in the butter, and return the chicken to the pan. Top with parsley.' },
+  { title: 'Spaghetti Aglio e Olio', tags: 'Pasta, Vegetarian, Weeknight', servings: 4, prep_min: 5, cook_min: 15,
+    ingredients: '1 lb spaghetti\n8 garlic cloves, thinly sliced\n1/2 cup olive oil\n1/2 tsp red pepper flakes\n1 cup grated Parmesan\n1 bunch parsley, chopped\nKosher salt',
+    steps: 'Boil the spaghetti in salted water for 9 minutes. Save a cup of the water.\nWarm the oil and garlic over low heat until pale gold, about 5 minutes.\nAdd the pepper flakes, spaghetti and a splash of pasta water. Toss with the parsley and Parmesan.' },
+  { title: 'Sheet Pan Salmon and Potatoes', tags: 'Seafood, Weeknight', servings: 2, prep_min: 10, cook_min: 35,
+    ingredients: '2 salmon fillets\n1 lb baby potatoes, halved\n1 bunch asparagus\n2 tbsp olive oil\n1 lemon\n1 tsp garlic powder',
+    steps: 'Heat the oven to 425. Toss the potatoes with half the oil and roast for 20 minutes.\nAdd the asparagus and salmon, then drizzle with the rest of the oil and the garlic powder.\nBake for 12 to 15 minutes and finish with lemon.' },
+  { title: 'Turkey Chili', tags: 'Beans, Freezer', servings: 6, prep_min: 15, cook_min: 60,
+    ingredients: '1 lb ground turkey\n1 yellow onion, diced\n2 (15 ounce) cans kidney beans, drained\n1 (28 ounce) can crushed tomatoes\n2 tbsp chili powder\n1 tsp cumin\nFor serving:\nShredded cheddar\nSour cream',
+    steps: 'Brown the turkey with the onion.\nStir in the chili powder and cumin for 1 minute.\nAdd the tomatoes and beans and simmer for 45 minutes.' },
+  { title: 'Greek Salad', tags: 'Salad, Side, Vegetarian', servings: 4, prep_min: 15,
+    ingredients: '1 cucumber\n1 pint cherry tomatoes\n1/2 red onion\n6 oz feta\n1/2 cup Kalamata olives\n3 tbsp olive oil\n1 tbsp red wine vinegar',
+    steps: 'Chop the cucumber, tomatoes and onion.\nToss with the olives, oil and vinegar. Crumble the feta on top.' }
+];
+
 function seed() {
   const now = new Date().toISOString();
   const today = ymd(new Date());
@@ -32,12 +50,21 @@ function seed() {
   put('Chores', { id: 'chr_demo9', title: 'Replace furnace filter', room: 'Utility', rule: 'every_n_days', rule_value: '90',
     assign_mode: 'fixed', assignees: 'mem_jeremy', next_assignee: 'mem_jeremy', est_min: 10,
     next_due: ymd(new Date(Date.now() - 2 * 864e5)), active: true });
-  put('Recipes', { id: 'rcp_demo1', title: 'Lemon Chicken with Lemon Butter Sauce', tags: 'Chicken', servings: 4 });
-  put('Recipes', { id: 'rcp_demo2', title: 'Spaghetti Aglio e Olio', tags: 'Pasta', servings: 4 });
+  DEMO_RECIPES.forEach((r, i) => put('Recipes', Object.assign({ id: 'rcp_demo' + (i + 1), import_status: 'manual' }, r)));
+  put('Recipes', { id: 'rcp_demo9', title: 'Grandma\'s Pot Pie', tags: 'Chicken', source_url: 'https://example.com/pot-pie', import_status: 'needs_review' });
   put('MealPlan', { id: 'mpl_demo1', date: today, meal: 'dinner', recipe_id: 'rcp_demo1' });
   put('MealPlan', { id: 'mpl_demo2', date: tomorrow, meal: 'dinner', recipe_id: 'rcp_demo2' });
-  ['Lemons', 'Parsley', 'Romaine', 'Feta', "Scout's kibble"].forEach((g, i) => {
-    put('Grocery', { id: 'grc_demo' + i, name: g, checked: i === 3 });
+  put('MealPlan', { id: 'mpl_demo3', date: ymd(new Date(Date.now() + 3 * 864e5)), meal: 'dinner', label: 'Leftovers' });
+  [['produce', 'Produce'], ['bakery', 'Bakery'], ['meat_seafood', 'Meat & seafood'], ['deli', 'Deli'], ['dairy_eggs', 'Dairy & eggs'], ['frozen', 'Frozen'],
+    ['pantry', 'Pantry'], ['snacks', 'Snacks'], ['drinks', 'Drinks'], ['household', 'Household'], ['pet', 'Pet'], ['other', 'Other']].forEach((x, i) => {
+    put('Aisles', { id: 'ais_' + x[0], name: x[1], sort_order: i + 1 });
+  });
+  [['Lemons', '2', 'produce', 'rcp_demo1'], ['Parsley', '1 bunch', 'produce', 'rcp_demo1, rcp_demo2'], ['Romaine', '2 heads', 'produce', ''],
+    ['Feta', '4 oz', 'dairy_eggs', ''], ["Scout's kibble", '1 bag', 'pet', '']].forEach((g, i) => {
+    put('Grocery', { id: 'grc_demo' + i, name: g[0], quantity: g[1], aisle_id: 'ais_' + g[2], recipe_ids: g[3], checked: i === 3, updated_by: i === 4 ? 'mem_allison' : 'system' });
+  });
+  [['milk', 'dairy_eggs', '1 gallon', 14], ['mini cucumber', 'produce', '1 bag', 6], ['egg', 'dairy_eggs', '12', 11]].forEach((c, i) => {
+    put('GroceryCatalog', { id: 'gct_demo' + i, name: c[0], aisle_id: 'ais_' + c[1], usual_quantity: c[2], times_bought: c[3] });
   });
   put('Notes', { id: 'nte_demo1', text: "Scout's new meds are on the top pantry shelf. One pill with dinner.", author: 'mem_allison',
     color: 'yellow', pinned: false, expires_at: new Date(Date.now() + 3 * 864e5).toISOString() });
@@ -114,6 +141,11 @@ export class DemoServer {
         if (changed.length) tables[n] = changed;
       });
       return { cursor: cursor(), tables: tables, settings: settingsRows(since), applied: (body.changes || []).length - rejected.length, rejected: rejected };
+    }
+    if (action === 'recipes.importUrl') {
+      if (/blocked/.test(body.url)) throw new ApiError('blocked', 'That site refused.');
+      return { recipe: { title: 'Weeknight Tomato Soup', source_url: body.url, image_url: '', servings: 4, prep_min: 10, cook_min: 25, tags: 'Soup',
+        ingredients: '2 (28 ounce) cans whole tomatoes\n1 onion, chopped\n4 tbsp butter\n1/2 cup heavy cream', steps: 'Melt the butter and soften the onion for 8 minutes.\nAdd the tomatoes and simmer for 15 minutes.\nBlend, then stir in the cream.' } };
     }
     if (action === 'completeChore') {
       const c = t.Chores[body.chore_id];

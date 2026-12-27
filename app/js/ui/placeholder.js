@@ -6,7 +6,6 @@ import { Icon } from './icons.js';
 
 const INFO = {
   calendar: { title: 'Calendar', icon: 'calendar', phase: 3, what: 'Your Google calendars, color-coded by person, with day, week, month and agenda views. Add events right from the fridge.', data: [] },
-  meals: { title: 'Meals', icon: 'meals', phase: 4, what: 'The recipe box, Cook Mode, the weekly dinner planner and the shared grocery list.', data: [['Recipes', 'recipes'], ['Grocery', 'grocery items'], ['MealPlan', 'planned meals']] },
   chores: { title: 'Chores & projects', icon: 'chores', phase: 5, what: 'The full chore board with points and streaks, and the projects board. Today\'s chores already work on Home.', data: [['Chores', 'chores'], ['Projects', 'projects']] },
   fitness: { title: 'Fitness', icon: 'fitness', phase: 6, what: 'Ten-second workout logging, progress charts and weekly goals for each of you.', data: [['Workouts', 'workouts'], ['Exercises', 'exercises']] },
   devices: { title: 'Devices', icon: 'devices', phase: 7, what: 'Your SmartThings lights, locks and scenes, plus shortcuts to Google Home.', data: [] }

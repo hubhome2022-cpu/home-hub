@@ -73,6 +73,11 @@ export function setThemeChoice(v) { LS.set('hh.theme', v === 'auto' ? null : v);
 let lastTouch = Date.now();
 export function markActive() { lastTouch = Date.now(); }
 export function idleMs() { return Date.now() - lastTouch; }
+
+let busyCheck = () => false;
+/** Cooking, running timers or an open form: don't reload or cover the screen. */
+export function setBusyCheck(fn) { busyCheck = fn; }
+export function isBusy() { return busyCheck(); }
 ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => {
   window.addEventListener(ev, markActive, { passive: true, capture: true });
 });
@@ -113,7 +118,7 @@ export function scheduleNightlyReload(hhmm) {
   if (target <= now) target.setDate(target.getDate() + 1);
   const jitter = Math.floor(Math.random() * 5 * 60000);
   setTimeout(function tryReload() {
-    if (idleMs() > 2 * 60000) location.reload();
+    if (idleMs() > 2 * 60000 && !isBusy()) location.reload();
     else setTimeout(tryReload, 5 * 60000);
   }, target - now + jitter);
 }

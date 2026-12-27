@@ -17,7 +17,9 @@ var ROUTES_ = {
   'upsert': apiUpsert_,
   'delete': apiDelete_,
   'completeChore': apiCompleteChore_,
-  'pair.create': apiPairCreate_
+  'pair.create': apiPairCreate_,
+  // Wrapped because Recipes.gs may load after this file.
+  'recipes.importUrl': function (req) { return apiImportUrl_(req); }
 };
 
 /** The only action that works without the key: trading a pairing code for it. */

@@ -1,7 +1,7 @@
 // Service worker: keeps the app itself available offline and loading instantly.
 // Hub data never goes through here (it's POSTed to Apps Script and kept in IndexedDB).
 // Bump VERSION whenever app files change so devices pick up the update.
-const VERSION = 'hh-0.2.1';
+const VERSION = 'hh-0.4.0';
 
 const SHELL = [
   './',
@@ -10,12 +10,15 @@ const SHELL = [
   'manifest.webmanifest',
   'css/tokens.css',
   'css/app.css',
+  'css/meals.css',
   'icons/icon.svg',
   'icons/icon-192.png',
   'js/main.js', 'js/vendor.js', 'js/api.js', 'js/db.js', 'js/schema.js', 'js/store.js', 'js/sync.js',
-  'js/device.js', 'js/demo.js',
+  'js/device.js', 'js/demo.js', 'js/food.js', 'js/meals.js', 'js/kitchen.js',
   'js/ui/shell.js', 'js/ui/hooks.js', 'js/ui/icons.js', 'js/ui/bits.js', 'js/ui/home.js', 'js/ui/settings.js',
   'js/ui/setup.js', 'js/ui/sheets.js', 'js/ui/ambient.js', 'js/ui/placeholder.js',
+  'js/ui/meals.js', 'js/ui/browse.js', 'js/ui/recipe.js', 'js/ui/recipe-edit.js', 'js/ui/cook.js', 'js/ui/planner.js',
+  'js/ui/grocery.js', 'js/ui/food-bits.js', 'js/ui/timers.js', 'js/ui/qr.js',
   'https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js'
 ];
 

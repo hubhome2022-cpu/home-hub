@@ -1,11 +1,13 @@
 // Bottom sheets: "Who's using?" and quick add.
 import { html, useState, useEffect, useRef } from '../vendor.js';
 import * as store from '../store.js';
+import { addItems } from '../meals.js';
+import { parseTyped } from '../food.js';
 import { useApp, members } from './hooks.js';
 import { Icon } from './icons.js';
 import { Avatar } from './bits.js';
 
-function Sheet(props) {
+export function Sheet(props) {
   const ref = useRef(null);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') props.onClose(); };
@@ -52,13 +54,14 @@ export function QuickAddSheet(props) {
   const options = [
     { id: 'grocery', label: 'Grocery item', icon: 'cart' },
     { id: 'note', label: 'Fridge note', icon: 'note' },
+    { id: 'recipe', label: 'Recipe', icon: 'meals', href: '#/meals/add' },
     { id: 'event', label: 'Calendar event', icon: 'calendar', later: 3 },
     { id: 'chore', label: 'Chore', icon: 'chores', later: 5 },
     { id: 'workout', label: 'Workout', icon: 'fitness', later: 6 }
   ];
   return html`<${Sheet} title="Add" onClose=${props.onClose}>
     <div class="stack">
-      ${options.map((o) => html`<button class="choice" disabled=${!!o.later} onClick=${() => setKind(o.id)}
+      ${options.map((o) => html`<button class="choice" disabled=${!!o.later} onClick=${() => { if (o.href) { props.onClose(); location.hash = o.href; } else setKind(o.id); }}
           style=${o.later ? 'opacity:0.5' : ''}>
         <${Icon} name=${o.icon} />
         <span class="spacer">${o.label}</span>
@@ -76,8 +79,9 @@ function GroceryForm(props) {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
-    store.save('Grocery', { name: n, quantity: qty.trim(), checked: false }, app.memberId);
-    app.toast(n + ' added to the grocery list');
+    const item = qty.trim() ? { name: n, quantity: qty.trim() } : parseTyped(n);
+    addItems([item], '', app.memberId);
+    app.toast(item.name + ' added to the grocery list');
     setName(''); setQty('');
   };
   return html`<${Sheet} title="Add to the grocery list" onClose=${props.onClose}>

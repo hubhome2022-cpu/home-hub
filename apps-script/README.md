@@ -9,6 +9,7 @@ This folder is the hub's data layer: one Google Sheet plus a script attached to 
 | `Setup.gs` | Builds and repairs the tabs, the **Home Hub** menu, the household key |
 | `Api.gs` | The web API: key check, `bootstrap`, `sync`, `upsert`, `delete`, `completeChore` |
 | `Chores.gs` | Due dates, rotations, points, marking chores done |
+| `Recipes.gs` | "Add by link": reads the recipe data on a web page |
 | `Triggers.gs` | Nightly backup and chore recompute, tracking hand edits |
 | `Seed.gs` | Starter data (rooms, aisles, exercises, about 40 chores) and removable sample data |
 | `appsscript.json` | Time zone, permissions, web app settings |
@@ -97,6 +98,11 @@ A wrong key returns `ok : False` with `bad_key`.
 ## When the code changes later
 After pasting updated files, go to **Deploy › Manage deployments**, click the pencil, set **Version: New version** and click **Deploy**. The URL stays the same. If you skip this step, the web app keeps running the old code. That's the most common Apps Script surprise.
 
+**If `appsscript.json` changed** (a new permission), approve it *before* you deploy, or the web app can stop answering:
+1. Paste the files and **Save**.
+2. In the Sheet, run **Home Hub › Set up or repair sheet** and approve the permission Google asks for.
+3. Then deploy the new version as above.
+
 After an update that adds columns, run **Home Hub › Set up or repair sheet** again. It only adds what's missing.
 
 ---
@@ -115,6 +121,7 @@ Every response is `{ "ok": true, "data": … }` or `{ "ok": false, "error": { "c
 | `upsert` | `table`, `row` (partial is fine; omit `id` to create) — or `table: "Settings"`, `setting`, `value` | the saved row |
 | `delete` | `table`, `id` | the row, now `deleted: true` |
 | `completeChore` | `chore_id`, optional `skipped`, `note`, `done_at` | `{ chore, log }`. The chore comes back with its new `next_due` and `next_assignee`. |
+| `recipes.importUrl` | `url` | `{ recipe }`: title, ingredients, steps, times, servings, photo. Nothing is saved. Errors: `bad_url`, `blocked`, `no_recipe`, `needs_permission`. |
 | `pair.create` | | `{ code, expiresInSec }`. A 6-digit code that works once, for 10 minutes. |
 | `pair.redeem` | `code` (**no key needed**) | `{ key }`. After 10 wrong codes in 10 minutes, every code is refused until the window passes. |
 

@@ -7,7 +7,7 @@ import { DemoServer } from './demo.js';
 import * as store from './store.js';
 import { startSync } from './sync.js';
 import {
-  LS, detectMode, applyMode, applyTheme, themeFor, keepAwake, scheduleNightlyReload, registerServiceWorker, idleMs
+  LS, detectMode, applyMode, applyTheme, themeFor, keepAwake, scheduleNightlyReload, registerServiceWorker, idleMs, isBusy
 } from './device.js';
 import { App } from './ui/shell.js';
 import { Setup } from './ui/setup.js';
@@ -15,12 +15,21 @@ import { Setup } from './ui/setup.js';
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 if (params.has('demo')) LS.set('hh.demo', '1');
+openSharedLink();
 const demo = LS.get('hh.demo') === '1';
 const mode = detectMode();
 applyMode(mode);
 applyTheme(themeFor(() => ''));
 
 let updateReady = false;
+
+/** "Share › Home Hub" on a phone opens the app with the page's link; hand it to Add a recipe. */
+function openSharedLink() {
+  const shared = ['share_url', 'share_text', 'share_title'].map((k) => params.get(k) || '').join(' ');
+  const link = /https?:\/\/\S+/.exec(shared);
+  if (!link) return;
+  history.replaceState(null, '', location.pathname + '#/meals/add?link=' + encodeURIComponent(link[0]));
+}
 
 function apiUrl() { return LS.get('hh.url') || API_URL; }
 
@@ -77,9 +86,9 @@ async function signOut(demoServer) {
 function onUpdate() {
   updateReady = true;
   if (mode === 'hub') {
-    setInterval(() => { if (idleMs() > 2 * 60000) location.reload(); }, 30000);
+    setInterval(() => { if (idleMs() > 2 * 60000 && !isBusy()) location.reload(); }, 30000);
   } else {
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !isBusy()) location.reload(); });
   }
 }
 

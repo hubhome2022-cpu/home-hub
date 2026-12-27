@@ -2,6 +2,7 @@
 // chores, dinner, groceries and the fridge note are live already.
 import { html } from '../vendor.js';
 import * as store from '../store.js';
+import { planFor, planTitle } from '../meals.js';
 import { useApp, useNow, ymd, timeParts, longDate, members } from './hooks.js';
 import { Icon } from './icons.js';
 import { Avatar } from './bits.js';
@@ -109,21 +110,22 @@ function ChoreRow(props) {
 }
 
 function Dinner(props) {
-  const plan = store.rows('MealPlan').find((p) => p.date === props.today && (p.meal || 'dinner') === 'dinner');
+  const plan = planFor(props.today);
   const recipe = plan && plan.recipe_id ? store.row('Recipes', plan.recipe_id) : null;
-  const title = recipe ? recipe.title : plan ? plan.label : '';
-  return html`<a class="card" href="#/meals" style="text-decoration:none;color:inherit;justify-content:space-between">
+  const title = planTitle(plan);
+  const href = recipe ? '#/meals/recipe/' + recipe.id : '#/meals';
+  return html`<a class="card" href=${href} style="text-decoration:none;color:inherit;justify-content:space-between">
     <span class="eyebrow" style="color:var(--green)">Tonight's dinner</span>
     ${title
       ? html`<span class="h3">${title}</span>`
-      : html`<span class="h3 muted">Nothing planned yet</span><span class="small muted">Plan it in Meals.</span>`}
-    <span class="row small" style="font-weight:700;color:var(--green)">Open Meals <${Icon} name="chevronRight" size="var(--icon-s)" /></span>
+      : html`<span class="h3 muted">Nothing planned yet</span><span class="small muted">Pick something for tonight.</span>`}
+    <span class="row small" style="font-weight:700;color:var(--green)">${recipe ? 'Open recipe' : 'Plan dinners'} <${Icon} name="chevronRight" size="var(--icon-s)" /></span>
   </a>`;
 }
 
 function GroceryTile() {
   const left = store.rows('Grocery').filter((g) => !g.checked).length;
-  return html`<a class="card" href="#/meals" style="text-decoration:none;color:inherit;flex-direction:row;align-items:center;gap:var(--gap)">
+  return html`<a class="card" href="#/meals/grocery" style="text-decoration:none;color:inherit;flex-direction:row;align-items:center;gap:var(--gap)">
     <span style="color:var(--green)"><${Icon} name="cart" size="calc(var(--icon) * 1.2)" /></span>
     <span class="stack" style="gap:0">
       <span style="font-family:var(--display);font-size:var(--fs-h2);font-weight:700;line-height:1">${left}</span>

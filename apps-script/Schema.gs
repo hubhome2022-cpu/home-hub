@@ -15,7 +15,7 @@
  *   {range: 'Rooms'}  dropdown fed by another tab's `name` column
  */
 
-var API_VERSION = '1.1.0';
+var API_VERSION = '1.2.0';
 
 var STANDARD_COLUMNS = [
   ['id', 'id'],
