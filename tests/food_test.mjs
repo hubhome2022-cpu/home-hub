@@ -59,7 +59,7 @@ test('typed items', () => {
 });
 
 test('aisles', () => {
-  const cases = { Lemons: 'produce', 'Ground beef': 'meat_seafood', 'Chicken broth': 'pantry', Parmesan: 'dairy_eggs', 'Peanut butter': 'pantry', 'Paper towels': 'household', "Scout's kibble": 'pet',
+  const cases = { Lemons: 'produce', 'Ground beef': 'meat_seafood', 'Chicken broth': 'pantry', Parmesan: 'dairy_eggs', 'Peanut butter': 'pantry', 'Paper towels': 'household', "Ziggy's kibble": 'pet',
     'Frozen peas': 'frozen', 'Garlic powder': 'pantry', Garlic: 'produce', 'Hamburger buns': 'bakery', 'Jalapeño': 'produce', 'Green beans': 'produce', 'Egg noodles': 'pantry', Batteries: 'household', Widget: 'other' };
   Object.keys(cases).forEach((k) => assert.equal(F.guessAisle(k), 'ais_' + cases[k], k));
 });

@@ -2,8 +2,8 @@
 import { ymdOf, addDays } from './meals.js';
 import { nextDue, baseDate, stepAssignee, pointsFor } from './chores.js';
 
-const J = 'mem_jeremy';
-const A = 'mem_allison';
+const J = 'mem_jordan';
+const A = 'mem_avery';
 
 export function seedHouse(put) {
   const today = ymdOf(new Date());
@@ -11,16 +11,16 @@ export function seedHouse(put) {
   const at = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m || 0, 0, 0); return d.toISOString(); };
   const weekday = (n) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][new Date(day(n) + 'T12:00').getDay()];
 
-  ['Kitchen', 'Living room', 'Bedroom', 'Bathrooms', 'Laundry', 'Basement', 'Garage', 'Utility', 'Yard', 'Deck', 'Whole house', 'Scout']
+  ['Kitchen', 'Living room', 'Bedroom', 'Bathrooms', 'Laundry', 'Basement', 'Garage', 'Utility', 'Yard', 'Deck', 'Whole house', 'Ziggy']
     .forEach((n, i) => put('Rooms', { id: 'rom_demo' + i, name: n, sort_order: i + 1 }));
 
   // title, room, rule, rule_value, minutes, mode, who, next due (days from today)
-  [['Feed Scout breakfast', 'Scout', 'daily', '', 5, 'fixed', A, 0], ['Walk Scout', 'Scout', 'daily', '', 30, 'fixed', J, 0],
+  [['Feed Ziggy breakfast', 'Ziggy', 'daily', '', 5, 'fixed', A, 0], ['Walk Ziggy', 'Ziggy', 'daily', '', 30, 'fixed', J, 0],
     ['Wipe kitchen counters', 'Kitchen', 'daily', '', 10, 'fixed', A, 0], ['Take out recycling', 'Garage', 'weekly', weekday(0), 5, 'fixed', J, 0],
-    ['Clean bathroom sinks', 'Bathrooms', 'every_n_days', '4', 15, 'fixed', A, 0], ['Feed Scout dinner', 'Scout', 'daily', '', 5, 'anyone', '', 0],
+    ['Clean bathroom sinks', 'Bathrooms', 'every_n_days', '4', 15, 'fixed', A, 0], ['Feed Ziggy dinner', 'Ziggy', 'daily', '', 5, 'anyone', '', 0],
     ['Change bed sheets', 'Bedroom', 'every_n_days', '14', 20, 'rotate', J + ', ' + A, 1], ['Vacuum the main floor', 'Living room', 'weekly', weekday(2), 25, 'rotate', A + ', ' + J, 2],
     ['Clean out the fridge', 'Kitchen', 'every_n_days', '14', 20, 'rotate', J + ', ' + A, 5], ['Test smoke and CO detectors', 'Whole house', 'monthly', String(Number(day(9).slice(8))), 10, 'fixed', J, 9],
-    ['Trim Scout\'s nails', 'Scout', 'every_n_days', '21', 15, 'fixed', A, 13], ['Refill water softener salt', 'Utility', 'every_n_days', '45', 10, 'anyone', '', 18],
+    ['Trim Ziggy\'s nails', 'Ziggy', 'every_n_days', '21', 15, 'fixed', A, 13], ['Refill water softener salt', 'Utility', 'every_n_days', '45', 10, 'anyone', '', 18],
     ['Replace furnace filter', 'Utility', 'every_n_days', '90', 10, 'fixed', J, -2], ['Snowblower tune-up and fresh gas', 'Garage', 'seasonal', day(-15).slice(5) + '..' + day(25).slice(5), 30, 'fixed', J, -15]
   ].forEach((c, i) => put('Chores', { id: 'chr_demo' + i, title: c[0], room: c[1], rule: c[2], rule_value: c[3], est_min: c[4], points: '', assign_mode: c[5], assignees: c[6],
     next_assignee: c[6].split(', ')[0], next_due: day(c[7]), active: true, notes: i === 12 ? 'Size 16x25x1. Spares are on the shelf by the furnace.' : '' }));
@@ -41,7 +41,7 @@ export function seedHouse(put) {
   }
 
   [['Basement storage shelves', 'in_progress', 'Basement', J, 21, 300, 186, 'Brackets are rated for 200 lb each. Studs are 16 inches apart.'], ['Repaint the guest bath', 'in_progress', 'Bathrooms', A, 35, 120, 64.5, ''],
-    ['Ramp for Scout to the deck', 'planned', 'Deck', J, 60, 220, '', 'Keep the slope gentle; Scout\'s hips don\'t like steps.'], ['New kitchen faucet', 'planned', 'Kitchen', '', '', 180, '', ''],
+    ['Ramp for Ziggy to the deck', 'planned', 'Deck', J, 60, 220, '', 'Keep the slope gentle; Ziggy\'s hips don\'t like steps.'], ['New kitchen faucet', 'planned', 'Kitchen', '', '', 180, '', ''],
     ['Raised garden beds', 'idea', 'Yard', A, '', '', '', ''], ['Built-in bench by the door', 'idea', 'Living room', '', '', '', '', ''], ['Label the breaker panel', 'done', 'Utility', J, -20, '', 0, '']
   ].forEach((p, i) => put('Projects', { id: 'prj_demo' + i, title: p[0], status: p[1], room: p[2], owner: p[3], due_date: p[4] === '' ? '' : day(p[4]), budget: p[5], spent: p[6], notes: p[7],
     photo_urls: '', completed_at: p[1] === 'done' ? at(-22, 15) : '', sort_order: i + 1 }));
@@ -71,7 +71,7 @@ export function seedHouse(put) {
     const i = 9 - k;
     log(J, k * 7 + 1, 'strength', 'Upper body', 38 + (i % 3) * 3, lift('bench_press', 5, bench[i]).concat(lift('barbell_row', 8, 125 + (i >> 2) * 5), lift('overhead_press', 6, 85 + (i >> 2) * 5)));
     log(J, k * 7 + 3, 'strength', 'Lower body', 44, lift('back_squat', 5, squat[i]).concat(lift('deadlift', 5, squat[i] + 40, 1), [{ exercise_id: 'exr_plank', duration_sec: 45 + i * 5 }]));
-    if (i % 3 !== 1) log(J, k * 7 + 5, 'cardio', 'Walk with Scout', 35, [{ exercise_id: 'exr_walk', distance: 1.8, duration_sec: 2100 }]);
+    if (i % 3 !== 1) log(J, k * 7 + 5, 'cardio', 'Walk with Ziggy', 35, [{ exercise_id: 'exr_walk', distance: 1.8, duration_sec: 2100 }]);
     log(A, k * 7 + 2, 'cardio', 'Run', Math.round(3.1 * pace[i] / 60), [{ exercise_id: 'exr_run', distance: 3.1, duration_sec: Math.round(3.1 * pace[i]) }]);
     log(A, k * 7 + 4, 'freeform', 'Yoga', 45, [{ exercise_id: 'exr_yoga', duration_sec: 2700 }]);
     if (i !== 5) log(A, k * 7 + 6, 'cardio', 'Run', Math.round(2 * pace[i] / 60), [{ exercise_id: 'exr_run', distance: 2, duration_sec: Math.round(2 * (pace[i] + 8)) }]);

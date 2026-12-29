@@ -3,7 +3,7 @@
  *
  * Deploy as a web app: Execute as "Me", Who has access "Anyone".
  * The app POSTs JSON with Content-Type text/plain (no CORS preflight):
- *   { "key": "<household key>", "action": "sync", "member": "mem_jeremy", ... }
+ *   { "key": "<household key>", "action": "sync", "member": "mem_jordan", ... }
  * Every response is { ok: true, data: … } or { ok: false, error: { code, message } }.
  * The key travels only in the POST body, never in the URL.
  */

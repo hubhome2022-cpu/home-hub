@@ -206,11 +206,11 @@ test('demo household: the pretend Sheet follows the same chore rules', async () 
   const s = new DemoServer();
   const id = Object.keys(s.data.tables.Chores).find((k) => s.data.tables.Chores[k].rule === 'every_n_days');
   const before = s.data.tables.Chores[id];
-  const res = await s.call('completeChore', { chore_id: id, log_id: 'clg_testtest22', done_at: new Date().toISOString() }, 'mem_jeremy');
+  const res = await s.call('completeChore', { chore_id: id, log_id: 'clg_testtest22', done_at: new Date().toISOString() }, 'mem_jordan');
   assert.equal(res.chore.next_due, addDays(today, Number(before.rule_value)));
-  const twice = await s.call('completeChore', { chore_id: id, log_id: 'clg_testtest22', done_at: new Date().toISOString() }, 'mem_jeremy');
+  const twice = await s.call('completeChore', { chore_id: id, log_id: 'clg_testtest22', done_at: new Date().toISOString() }, 'mem_jordan');
   assert.equal(twice.log.id, res.log.id);
-  const undone = await s.call('undoChore', { log_id: 'clg_testtest22' }, 'mem_jeremy');
+  const undone = await s.call('undoChore', { log_id: 'clg_testtest22' }, 'mem_jordan');
   assert.equal(undone.chore.next_due, before.next_due);
 });
 

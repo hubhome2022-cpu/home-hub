@@ -1,7 +1,7 @@
 // Service worker: keeps the app itself available offline and loading instantly.
 // Hub data never goes through here (it's POSTed to Apps Script and kept in IndexedDB).
 // Bump VERSION whenever app files change so devices pick up the update.
-const VERSION = 'hh-0.8.0';
+const VERSION = 'hh-0.8.1';
 
 const SHELL = [
   './',

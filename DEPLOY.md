@@ -31,7 +31,7 @@ The current key was shared in chat while testing. In the Sheet: **Home Hub › M
 3. On the fridge: choose **Pairing code**, enter the 6 digits, then tap **Connect**.
 4. On the fridge: **Settings › Browser check › Show**. Tell Claude the **Chromium version** so later phases stay compatible with it.
 
-**Allison's phone:** same as the fridge, with a pairing code from your phone.
+**Another phone:** same as the fridge, with a pairing code from your phone.
 
 ## Updating later
 Each change Claude makes is pushed to GitHub, and the site updates within a minute or two. Devices switch to the new version on their own: the fridge waits until nobody's using it, and phones switch the next time the app is opened.

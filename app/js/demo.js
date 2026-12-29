@@ -42,8 +42,8 @@ function seed() {
   TABLE_NAMES.forEach((n) => { t[n] = {}; });
   const put = (table, fields) => { t[table][fields.id] = Object.assign(std(fields.id), fields); };
 
-  put('Members', { id: 'mem_jeremy', name: 'Jeremy', initial: 'J', color: '#2B5C8A', chip_color: '#DCE7F3', sort_order: 1, goal_workouts_week: 3, goal_minutes_week: 80, active: true });
-  put('Members', { id: 'mem_allison', name: 'Allison', initial: 'A', color: '#A64D72', chip_color: '#F5DFE8', sort_order: 2, goal_workouts_week: 3, goal_minutes_week: 120, active: true });
+  put('Members', { id: 'mem_jordan', name: 'Jordan', initial: 'J', color: '#2B5C8A', chip_color: '#DCE7F3', sort_order: 1, goal_workouts_week: 3, goal_minutes_week: 80, active: true });
+  put('Members', { id: 'mem_avery', name: 'Avery', initial: 'A', color: '#A64D72', chip_color: '#F5DFE8', sort_order: 2, goal_workouts_week: 3, goal_minutes_week: 120, active: true });
   seedHouse(put);
   DEMO_RECIPES.forEach((r, i) => put('Recipes', Object.assign({ id: 'rcp_demo' + (i + 1), import_status: 'manual' }, r)));
   put('Recipes', { id: 'rcp_demo9', title: 'Grandma\'s Pot Pie', tags: 'Chicken', source_url: 'https://example.com/pot-pie', import_status: 'needs_review' });
@@ -56,13 +56,13 @@ function seed() {
     put('Aisles', { id: 'ais_' + x[0], name: x[1], sort_order: i + 1 });
   });
   [['Lemons', '2', 'produce', 'rcp_demo1'], ['Parsley', '1 bunch', 'produce', 'rcp_demo1, rcp_demo2'], ['Romaine', '2 heads', 'produce', ''],
-    ['Feta', '4 oz', 'dairy_eggs', ''], ["Scout's kibble", '1 bag', 'pet', '']].forEach((g, i) => {
-    put('Grocery', { id: 'grc_demo' + i, name: g[0], quantity: g[1], aisle_id: 'ais_' + g[2], recipe_ids: g[3], checked: i === 3, updated_by: i === 4 ? 'mem_allison' : 'system' });
+    ['Feta', '4 oz', 'dairy_eggs', ''], ["Ziggy's kibble", '1 bag', 'pet', '']].forEach((g, i) => {
+    put('Grocery', { id: 'grc_demo' + i, name: g[0], quantity: g[1], aisle_id: 'ais_' + g[2], recipe_ids: g[3], checked: i === 3, updated_by: i === 4 ? 'mem_avery' : 'system' });
   });
   [['milk', 'dairy_eggs', '1 gallon', 14], ['mini cucumber', 'produce', '1 bag', 6], ['egg', 'dairy_eggs', '12', 11]].forEach((c, i) => {
     put('GroceryCatalog', { id: 'gct_demo' + i, name: c[0], aisle_id: 'ais_' + c[1], usual_quantity: c[2], times_bought: c[3] });
   });
-  put('Notes', { id: 'nte_demo1', text: "Scout's new meds are on the top pantry shelf. One pill with dinner.", author: 'mem_allison',
+  put('Notes', { id: 'nte_demo1', text: "Ziggy's new meds are on the top pantry shelf. One pill with dinner.", author: 'mem_avery',
     color: 'yellow', pinned: false, expires_at: new Date(Date.now() + 3 * 864e5).toISOString() });
   return {
     tables: t,
@@ -77,13 +77,13 @@ function seedEvents() {
   let n = 0;
   const ev = (source, title, start, end, more) => Object.assign({ uid: 'demo' + (++n) + '@google.com', source: source, title: title, all_day: start.length === 10,
     start: start, end: end, location: '', notes: '', repeats: false, guests: 0 }, more);
-  const J = 'mem_jeremy';
-  const A = 'mem_allison';
+  const J = 'mem_jordan';
+  const A = 'mem_avery';
   const both = ev(J, 'Dinner with friends', at(4, 18, 30), at(4, 21), { location: 'Their place', guests: 1 });
   return [
     ev(J, 'Dentist', at(0, 9), at(0, 10), { location: 'Main Street Dental' }), ev(A, 'Yoga', at(0, 17, 30), at(0, 18, 30)),
     ev('family', 'Movie night', at(0, 20), at(0, 23)), ev(A, 'Haircut', at(1, 10, 15), at(1, 11)), ev(J, 'Oil change', at(1, 10), at(1, 11, 30)),
-    ev('family', 'Scout to the vet', at(2, 14), at(2, 15), { notes: 'Bring the vaccine card.' }), both, Object.assign({}, both, { source: A }),
+    ev('family', 'Ziggy to the vet', at(2, 14), at(2, 15), { notes: 'Bring the vaccine card.' }), both, Object.assign({}, both, { source: A }),
     ev('family', 'Weekend at the lake', day(6), day(9)), ev('extra1', 'Sample holiday', day(5), day(6)), ev(J, 'Late shift', at(3, 22), at(4, 2))
   ].concat(repeatOut(ev(A, 'Book club', at(-19, 19), at(-19, 20, 30), { repeats: true }), 'weekly', ''));
 }
@@ -175,7 +175,7 @@ export class DemoServer {
     if (action === 'calendar.list') {
       const person = (id) => ({ key: id, kind: 'member', member: id, name: t.Members[id].name, state: 'ok' });
       return { from: body.from, to: body.to,
-        sources: [person('mem_jeremy'), person('mem_allison'), { key: 'family', kind: 'family', member: '', name: 'Family', state: 'ok' }, { key: 'extra1', kind: 'extra', member: '', name: 'Holidays', state: 'ok' }],
+        sources: [person('mem_jordan'), person('mem_avery'), { key: 'family', kind: 'family', member: '', name: 'Family', state: 'ok' }, { key: 'extra1', kind: 'extra', member: '', name: 'Holidays', state: 'ok' }],
         events: this.data.events.filter((e) => startDay(e) < body.to && lastDay(e) >= body.from).map((e) => { const x = Object.assign({}, e); delete x.hub_id; return x; }) };
     }
     if (action === 'calendar.upsert' || action === 'calendar.delete') {

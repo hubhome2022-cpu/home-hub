@@ -60,7 +60,7 @@ function google(options) {
       }
     };
   }
-  ['jeremy@x', 'allison@x', 'family@x', 'holidays@x'].forEach((id) => { cals[id] = calendar(id); });
+  ['jordan@x', 'avery@x', 'family@x', 'holidays@x'].forEach((id) => { cals[id] = calendar(id); });
   const rule = { interval() { return rule; }, until(d) { rule.end = d; return rule; }, onlyOnWeekdays() { return rule; } };
   const api = {
     getCalendarById: (id) => { if (opts.noPermission) throw new Error('You do not have permission to call CalendarApp.getCalendarById. Required permissions: calendar'); return id === opts.unshared ? null : cals[id] || null; },
@@ -70,7 +70,7 @@ function google(options) {
   const box = {
     console: { warn() {}, error() {} }, Date, CalendarApp: api,
     apiError_: (code, message) => Object.assign(new Error(message), { code }), withLock_: (fn) => fn(),
-    allRows_: () => [{ id: 'mem_a', name: 'Allison', sort_order: 2, calendar_id: 'allison@x' }, { id: 'mem_j', name: 'Jeremy', sort_order: 1, calendar_id: 'jeremy@x' }, { id: 'mem_x', name: 'Old', active: false, calendar_id: 'x@x' }],
+    allRows_: () => [{ id: 'mem_a', name: 'Avery', sort_order: 2, calendar_id: 'avery@x' }, { id: 'mem_j', name: 'Jordan', sort_order: 1, calendar_id: 'jordan@x' }, { id: 'mem_x', name: 'Old', active: false, calendar_id: 'x@x' }],
     readSettings_: () => ({ family_calendar_id: 'family@x', extra_calendar_ids: 'holidays@x' })
   };
   vm.createContext(box);
@@ -92,7 +92,7 @@ test('Calendar.gs lists every calendar in order, and reads events plainly', () =
 });
 
 test('Calendar.gs: one calendar failing leaves the others alone', () => {
-  assert.deepEqual(list(google({ broken: 'allison@x' })).sources.map((s) => s.state), ['ok', 'error', 'ok', 'ok']);
+  assert.deepEqual(list(google({ broken: 'avery@x' })).sources.map((s) => s.state), ['ok', 'error', 'ok', 'ok']);
   assert.deepEqual(list(google({ unshared: 'family@x' })).sources.map((s) => s.state), ['ok', 'ok', 'not_shared', 'ok']);
   assert.equal(code(() => google({ noPermission: true }).box.apiCalendarList_({ from: '2026-10-01', to: '2026-10-02' })), 'needs_permission');
 });
@@ -122,7 +122,7 @@ test('Calendar.gs: moving calendars makes one copy; repeating and guest events a
   g.box.apiCalendarUpsert_(move); // retried after a dropped answer
   assert.deepEqual(list(g).events.map((e) => e.source), ['family']);
   const again = g.box.apiCalendarUpsert_({ event: ev(), hub_id: 'evt_guest1' }).uid;
-  g.cals['jeremy@x'].list[0].guests = 2;
+  g.cals['jordan@x'].list[0].guests = 2;
   assert.equal(code(() => g.box.apiCalendarUpsert_({ event: ev({ source: 'family' }), hub_id: 'evt_move02', was: { source: 'mem_j', uid: again, start: base.start } })), 'cant_move');
 });
 
@@ -161,7 +161,7 @@ const W = await import('../app/js/weather.js');
 const { ymdOf, addDays } = await import('../app/js/meals.js');
 const T = ymdOf(new Date());
 const iso = (day, h, m) => new Date(day + 'T' + String(h).padStart(2, '0') + ':' + String(m || 0).padStart(2, '0') + ':00').toISOString();
-const srcs = [{ key: 'mem_j', kind: 'member', member: 'mem_j', name: 'Jeremy', state: 'ok' }, { key: 'mem_a', kind: 'member', member: 'mem_a', name: 'Allison', state: 'ok' }, { key: 'family', kind: 'family', name: 'Family', state: 'ok' }];
+const srcs = [{ key: 'mem_j', kind: 'member', member: 'mem_j', name: 'Jordan', state: 'ok' }, { key: 'mem_a', kind: 'member', member: 'mem_a', name: 'Avery', state: 'ok' }, { key: 'family', kind: 'family', name: 'Family', state: 'ok' }];
 const e1 = (x) => Object.assign({ uid: 'u1', source: 'mem_j', title: 'Dentist', all_day: false, start: iso(T, 9), end: iso(T, 10), location: '', notes: '', repeats: false, guests: 0 }, x);
 let answer;
 async function fresh(events, sources) {

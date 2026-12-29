@@ -14,33 +14,33 @@ This folder is the hub's data layer: one Google Sheet plus a script attached to 
 | `Photos.gs` | Keeps project photos in this account's Drive |
 | `SmartThings.gs` | Optional live devices. Does nothing until you connect it |
 | `Triggers.gs` | Nightly backup and chore recompute, tracking hand edits |
-| `Seed.gs` | Starter data (rooms, aisles, exercises, about 40 chores) and removable sample data |
+| `Seed.gs` | Starter data (rooms, aisles, exercises, about 40 chores) and removable sample data. Already set up? Don't replace this file: its example people would be added next to yours |
 | `appsscript.json` | Time zone, permissions, web app settings |
 
 ---
 
 ## Setup
 
-Do all of this in the **hub's own Google account**, not Jeremy's personal one. Jeremy's account has Advanced Protection turned on, which blocks every script it hasn't approved (including this one) with `Error 400: policy_enforced`.
+Do all of this in the **hub's own Google account**, not a personal one. An account with Google's Advanced Protection turned on blocks scripts like this one with `Error 400: policy_enforced`.
 
 ### 0. The hub account and calendars
 **Create the hub account** (one time)
 1. Open a **separate Chrome profile** for it (profile icon › **Add**), so it never mixes with your own sign-ins.
 2. Create a free Google account, e.g. "Home Hub". Use a long, unique password and save it in your password manager.
 3. Turn on **2-Step Verification** with a passkey or an authenticator app. **Don't** enroll this account in Advanced Protection, or it hits the same block.
-4. Set the recovery email and phone to Jeremy's.
+4. Set the recovery email and phone to your own.
 
 **Create the Family calendar** (in the hub account)
 1. **calendar.google.com › Other calendars › + › Create new calendar.** Name it **Family**, time zone **Central Time**.
-2. In its **Settings › Share with specific people**, add Jeremy's and Allison's addresses with **Make changes and manage sharing**.
+2. In its **Settings › Share with specific people**, add each person's address with **Make changes and manage sharing**.
 3. In **Integrate calendar**, copy the **Calendar ID** (it ends in `@group.calendar.google.com`).
 
-**Share your personal calendars with the hub** (Jeremy and Allison each do this from their own account)
+**Share your personal calendars with the hub** (each person does this from their own account)
 1. **calendar.google.com › Settings** (gear) › click your own calendar under **Settings for my calendars**.
 2. **Share with specific people › Add people:** the hub account's address, permission **Make changes to events**. This lets the fridge add events to your calendar. Choose **See all event details** if you'd rather it be read-only.
 3. In the hub account, open each "shared a calendar with you" email and click **Add this calendar**.
 
-**Optional:** share the **Home Hub Data** spreadsheet with Jeremy's and Allison's own accounts as **Editor**, so you can look at it or hand-edit it from your own accounts. Use the **Home Hub** menu only from the hub account; from Jeremy's account those menu items hit the same Advanced Protection block.
+**Optional:** share the **Home Hub Data** spreadsheet with your own accounts as **Editor**, so you can look at it or hand-edit it from your own accounts. Use the **Home Hub** menu only from the hub account; from an account with Advanced Protection those menu items are blocked.
 
 ### 1. Create the Sheet and paste the code
 1. Go to **sheets.new**. Name the spreadsheet **Home Hub Data**.
@@ -58,7 +58,7 @@ Do all of this in the **hub's own Google account**, not Jeremy's personal one. J
    - Choose your account.
    - Google will say **"Google hasn't verified this app"**. That's expected for a script you wrote yourself. Click **Advanced › Go to Home Hub (unsafe)**, then **Allow**.
    - Run the menu item again if it stopped at the authorization step.
-3. **Home Hub › Load starter data.** This adds Jeremy and Allison, rooms, aisles, exercises and the chore library.
+3. **Home Hub › Load starter data.** This adds two example people (rename them in the **Members** tab), rooms, aisles, exercises and the chore library.
 4. Optional: **Home Hub › Load sample data** fills in a few recipes, a meal plan, groceries, projects and workouts to try the app with. **Remove sample data** clears them later.
 5. **Home Hub › Install nightly jobs.** Approve the extra permission if asked.
 
@@ -124,7 +124,7 @@ The Client ID, secret and sign-in live in this script's properties. They aren't 
 
 ## API reference (for the app)
 
-`POST` the web app URL with `Content-Type: text/plain` and a JSON body. Every request includes `key` and `action`, plus `member` (the active person's id, e.g. `mem_jeremy`) for anything that writes.
+`POST` the web app URL with `Content-Type: text/plain` and a JSON body. Every request includes `key` and `action`, plus `member` (the active person's id, e.g. `mem_jordan`) for anything that writes.
 
 Every response is `{ "ok": true, "data": … }` or `{ "ok": false, "error": { "code", "message" } }`.
 
@@ -159,7 +159,7 @@ The `changes` list in `sync` takes three kinds of entries:
 **Sync notes**
 - **Ids:** the app creates them as `<prefix>_<10 random characters>` so rows can be added offline. Prefixes are in `Schema.gs`.
 - **Overlap:** each `cursor` re-sends the last 10 seconds of changes. The app should merge rows by `id`, keeping the one with the newest `updated_at`.
-- **Last write wins, per field.** A partial row changes only the fields it carries, so Jeremy checking off a grocery item and Allison renaming another never collide.
+- **Last write wins, per field.** A partial row changes only the fields it carries, so Jordan checking off a grocery item and Avery renaming another never collide.
 - **Rejected changes:** a change that fails (bad value, unknown column) comes back in `rejected` and is skipped. The rest still apply, so the app can drop the bad one and keep going.
 
 ---

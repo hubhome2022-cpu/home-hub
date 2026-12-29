@@ -63,20 +63,20 @@ eq('once, done', choreNextDue_('once', '2026-11-01', '2026-11-01', today), '');
 
 eq('daily base ignores covered due', choreBase_('daily', '2026-10-17', '2026-10-15'), '2026-10-17');
 
-var both = 'mem_jeremy, mem_allison';
-eq('rotate advances', choreNextAssignee_('rotate', both, 'mem_jeremy', true), 'mem_allison');
-eq('rotate wraps around', choreNextAssignee_('rotate', both, 'mem_allison', true), 'mem_jeremy');
-eq('rotate holds on skip', choreNextAssignee_('rotate', both, 'mem_jeremy', false), 'mem_jeremy');
-eq('rotate starts at first', choreNextAssignee_('rotate', both, '', false), 'mem_jeremy');
-eq('rotate steps back on undo', choreNextAssignee_('rotate', both, 'mem_jeremy', -1), 'mem_allison');
-eq('fixed is first', choreNextAssignee_('fixed', 'mem_allison', '', true), 'mem_allison');
+var both = 'mem_jordan, mem_avery';
+eq('rotate advances', choreNextAssignee_('rotate', both, 'mem_jordan', true), 'mem_avery');
+eq('rotate wraps around', choreNextAssignee_('rotate', both, 'mem_avery', true), 'mem_jordan');
+eq('rotate holds on skip', choreNextAssignee_('rotate', both, 'mem_jordan', false), 'mem_jordan');
+eq('rotate starts at first', choreNextAssignee_('rotate', both, '', false), 'mem_jordan');
+eq('rotate steps back on undo', choreNextAssignee_('rotate', both, 'mem_jordan', -1), 'mem_avery');
+eq('fixed is first', choreNextAssignee_('fixed', 'mem_avery', '', true), 'mem_avery');
 eq('anyone is blank', choreNextAssignee_('anyone', both, '', true), '');
 
 eq('points from minutes', chorePoints_('', 10, '0.2'), 2);
 eq('points minimum 1', chorePoints_('', 3, '0.2'), 1);
 eq('points override', chorePoints_(5, 10, '0.2'), 5);
 
-eq('slug', slug_("Scout's heartworm prevention"), 'scout_heartworm_prevention');
+eq('slug', slug_("Ziggy's heartworm prevention"), 'ziggy_heartworm_prevention');
 eq('slug with &', slug_('Meat & seafood'), 'meat_seafood');
 
 eq('unticked checkbox row is blank', isBlankRow_(['', false, '', false]), true);

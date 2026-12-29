@@ -116,7 +116,7 @@ function NoteForm(props) {
     <form class="stack" style="gap:var(--gap)" onSubmit=${submit}>
       <div class="field"><label for="n-text">Note</label>
         <textarea id="n-text" class="input" rows="3" maxlength="200" style="padding:1.6rem 2rem;resize:none"
-          value=${text} onInput=${(e) => setText(e.target.value)} placeholder="Scout already had breakfast" required></textarea></div>
+          value=${text} onInput=${(e) => setText(e.target.value)} placeholder="The dog already had breakfast" required></textarea></div>
       <div class="field"><label>Keep it up for</label>
         <div class="seg" role="radiogroup">
           ${[1, 3, 7].map((d) => html`<button type="button" role="radio" aria-checked=${days === d ? 'true' : 'false'}

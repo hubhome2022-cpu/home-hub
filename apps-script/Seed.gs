@@ -9,18 +9,18 @@
  * contains "_smp_", and Home Hub › Remove sample data soft-deletes all of them.
  */
 
-var BOTH_ = 'mem_jeremy, mem_allison';
+var BOTH_ = 'mem_jordan, mem_avery';
 
 function loadStarterData() {
   var added = withLock_(function () {
     var n = 0;
     n += insertMissing_('Members', [
-      { id: 'mem_jeremy', name: 'Jeremy', initial: 'J', color: '#2B5C8A', chip_color: '#DCE7F3', goal_workouts_week: 4, goal_minutes_week: 150, sort_order: 1, active: true },
-      { id: 'mem_allison', name: 'Allison', initial: 'A', color: '#A64D72', chip_color: '#F5DFE8', goal_workouts_week: 4, goal_minutes_week: 150, sort_order: 2, active: true }
+      { id: 'mem_jordan', name: 'Jordan', initial: 'J', color: '#2B5C8A', chip_color: '#DCE7F3', goal_workouts_week: 4, goal_minutes_week: 150, sort_order: 1, active: true },
+      { id: 'mem_avery', name: 'Avery', initial: 'A', color: '#A64D72', chip_color: '#F5DFE8', goal_workouts_week: 4, goal_minutes_week: 150, sort_order: 2, active: true }
     ]);
     n += insertMissing_('Rooms', namedRows_('rom', [
       'Kitchen', 'Living room', 'Bedroom', 'Guest room', 'Bathrooms', 'Laundry', 'Basement',
-      'Garage', 'Utility', 'Yard', 'Deck', 'Whole house', 'Scout'
+      'Garage', 'Utility', 'Yard', 'Deck', 'Whole house', 'Ziggy'
     ]));
     n += insertMissing_('Aisles', namedRows_('ais', [
       'Produce', 'Bakery', 'Meat & seafood', 'Deli', 'Dairy & eggs', 'Frozen', 'Pantry',
@@ -109,15 +109,15 @@ var STARTER_CHORES_ = [
   ['Winterize the lawn mower', 'Garage', 'seasonal', '10-20..11-30', 30],
   ['Turn the outdoor faucets back on', 'Yard', 'seasonal', '04-15..05-15', 10],
   ['Lawn mower spring tune-up', 'Garage', 'seasonal', '04-01..04-30', 30],
-  ['Feed Scout breakfast', 'Scout', 'daily', '', 5],
-  ['Feed Scout dinner', 'Scout', 'daily', '', 5],
-  ['Walk Scout', 'Scout', 'daily', '', 30],
-  ['Brush Scout', 'Scout', 'weekly', 'SU', 15],
-  ["Trim Scout's nails", 'Scout', 'every_n_days', '21', 15],
-  ["Scout's heartworm prevention", 'Scout', 'monthly', '1', 2],
-  ["Scout's flea and tick prevention", 'Scout', 'monthly', '1', 2],
-  ["Wash Scout's bedding", 'Scout', 'every_n_days', '14', 10],
-  ["Scout's senior checkup at the vet", 'Scout', 'every_n_days', '182', 60, 'anyone', 'Senior dogs usually see the vet about every 6 months. Adjust to what your vet recommends.']
+  ['Feed Ziggy breakfast', 'Ziggy', 'daily', '', 5],
+  ['Feed Ziggy dinner', 'Ziggy', 'daily', '', 5],
+  ['Walk Ziggy', 'Ziggy', 'daily', '', 30],
+  ['Brush Ziggy', 'Ziggy', 'weekly', 'SU', 15],
+  ["Trim Ziggy's nails", 'Ziggy', 'every_n_days', '21', 15],
+  ["Ziggy's heartworm prevention", 'Ziggy', 'monthly', '1', 2],
+  ["Ziggy's flea and tick prevention", 'Ziggy', 'monthly', '1', 2],
+  ["Wash Ziggy's bedding", 'Ziggy', 'every_n_days', '14', 10],
+  ["Ziggy's senior checkup at the vet", 'Ziggy', 'every_n_days', '182', 60, 'anyone', 'Senior dogs usually see the vet about every 6 months. Adjust to what your vet recommends.']
 ];
 
 /* ---------- Sample data ---------- */
@@ -152,12 +152,12 @@ function loadSampleData() {
       { id: 'grc_smp_3', name: 'Romaine', quantity: '2 heads', aisle_id: 'ais_produce', recipe_ids: 'rcp_smp_cobb', checked: false },
       { id: 'grc_smp_4', name: 'Chicken breasts', quantity: '1.5 lb', aisle_id: 'ais_meat_seafood', recipe_ids: 'rcp_smp_lemonchx', checked: true },
       { id: 'grc_smp_5', name: 'Feta', quantity: '4 oz', aisle_id: 'ais_dairy_eggs', recipe_ids: 'rcp_smp_cobb', checked: false },
-      { id: 'grc_smp_6', name: "Scout's kibble", quantity: '1 bag', aisle_id: 'ais_pet', checked: false }
+      { id: 'grc_smp_6', name: "Ziggy's kibble", quantity: '1 bag', aisle_id: 'ais_pet', checked: false }
     ]);
     n += insertMissing_('Projects', [
-      { id: 'prj_smp_shelves', title: 'Basement storage shelves', status: 'in_progress', room: 'Basement', owner: 'mem_jeremy',
+      { id: 'prj_smp_shelves', title: 'Basement storage shelves', status: 'in_progress', room: 'Basement', owner: 'mem_jordan',
         due_date: addDays_(today, 15), budget: 250, spent: 180, sort_order: 1, notes: 'Sample project.' },
-      { id: 'prj_smp_ramp', title: 'Ramp for Scout to the deck', status: 'planned', room: 'Deck', owner: 'mem_jeremy',
+      { id: 'prj_smp_ramp', title: 'Ramp for Ziggy to the deck', status: 'planned', room: 'Deck', owner: 'mem_jordan',
         due_date: addDays_(today, 29), budget: 120, spent: 0, sort_order: 2, notes: 'Sample project.' }
     ]);
     n += insertMissing_('ProjectTasks', [
@@ -168,8 +168,8 @@ function loadSampleData() {
       { id: 'ptk_smp_5', project_id: 'prj_smp_ramp', title: 'Pick a non-slip surface', done: false, sort_order: 2 }
     ]);
     n += insertMissing_('Workouts', [
-      { id: 'wko_smp_1', member_id: 'mem_jeremy', date: addDays_(today, -1), type: 'strength', title: 'Upper body', duration_min: 33, effort: 7 },
-      { id: 'wko_smp_2', member_id: 'mem_allison', date: addDays_(today, -2), type: 'cardio', title: 'Run', duration_min: 29, effort: 6 }
+      { id: 'wko_smp_1', member_id: 'mem_jordan', date: addDays_(today, -1), type: 'strength', title: 'Upper body', duration_min: 33, effort: 7 },
+      { id: 'wko_smp_2', member_id: 'mem_avery', date: addDays_(today, -2), type: 'cardio', title: 'Run', duration_min: 29, effort: 6 }
     ]);
     n += insertMissing_('WorkoutSets', [
       { id: 'wst_smp_1', workout_id: 'wko_smp_1', exercise_id: 'exr_bench_press', set_no: 1, reps: 5, weight: 175 },
@@ -178,7 +178,7 @@ function loadSampleData() {
       { id: 'wst_smp_4', workout_id: 'wko_smp_2', exercise_id: 'exr_run', set_no: 1, distance: 3.1, duration_sec: 1725 }
     ]);
     n += insertMissing_('Notes', [
-      { id: 'nte_smp_1', text: "Scout's new meds are on the top pantry shelf. One pill with dinner.", author: 'mem_allison',
+      { id: 'nte_smp_1', text: "Ziggy's new meds are on the top pantry shelf. One pill with dinner.", author: 'mem_avery',
         color: 'yellow', pinned: false, expires_at: new Date(Date.now() + 3 * 864e5).toISOString() }
     ]);
     return n;

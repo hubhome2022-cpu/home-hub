@@ -350,7 +350,7 @@ export function lines(text) {
 
 // First match wins, so the exceptions ("tomato paste", "peanut butter") come before the everyday words.
 const AISLES = [
-  ['pet', /\b(kibble|dog|cat|pet|puppy|scout'?s?|litter|chew treats?)\b/],
+  ['pet', /\b(kibble|dog|cat|pet|puppy|litter|chew treats?)\b/],
   ['household', /\b(paper towels?|toilet paper|tissues?|napkins?|detergent|dish soap|soap|sponges?|trash bags?|garbage bags?|foil|plastic wrap|parchment|batteries|light ?bulbs?|bleach|cleaner|shampoo|toothpaste|ziploc|zip-top|skewers?|toothpicks?)\b/],
   ['frozen', /\b(frozen|ice cream|popsicles?|tater tots|puff pastry|waffle fry|(waffle|french) fries|phyllo|filo|edamame)\b/],
   ['pantry', /\b(paste|broth|stock|bouillon|canned|sun-?dried|vinegar|oil|sauce|salsa|ketchup|mustard|mayo|mayonnaise|relish|syrup|honey|jam|jelly|preserves?|sriracha|nori|pimentos?|peanut butter|almond butter|tahini|coconut milk|evaporated milk|condensed milk|breadcrumbs?|bread crumbs?|panko|croutons|powder|seasoning|spice|dried|flakes?|seeds?|extract|soup|beans?|lentils?|chickpeas?|garbanzo|olives?|capers?|pickles?|artichoke hearts?|roasted red peppers?|fried onions|dressing|vinaigrette|tuna)\b/],
